@@ -1,5 +1,7 @@
 import { handleLive, stopLiveTab, detachLiveTab } from './live.js';
 import { resolveVoice } from './voices.js';
+import { readYouTubeCaptions } from './youtube-captions.js';
+import { readYouTubeTranscript } from './youtube-transcript.js';
 
 const base = 'http://127.0.0.1:43187/api/';
 let connection;
@@ -124,6 +126,17 @@ async function playerApi(msg, sender) {
       return {};
     });
   if (!videoId) throw new Error('Apri un video di YouTube.');
+  if (op === 'captions') {
+    if (msg.videoId !== videoId || !sender.documentId) throw new Error('Il video è cambiato. Riapri il pannello.');
+    const target = { tabId, documentIds: [sender.documentId] };
+    for (const [world, func] of [['MAIN', readYouTubeCaptions], ['ISOLATED', readYouTubeTranscript]]) {
+      const [injection] = await chrome.scripting.executeScript({ target, world, func, args: [videoId] });
+      const text = injection?.result?.subtitleText;
+      if (typeof text === 'string' && text.startsWith('WEBVTT') && text.length <= 2_000_000)
+        return { subtitleText: text };
+    }
+    return { subtitleText: '' };
+  }
   if (op === 'restore' || op === 'start')
     return ordered(async () => {
       if (msg.videoId !== videoId) throw new Error('Il video è cambiato. Riapri il pannello.');

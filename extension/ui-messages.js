@@ -630,14 +630,14 @@ export const uiMessages = {
     "自动检测视频语言。",
     "O idioma do vídeo é detetado automaticamente."
   ],
-  "Gemini analizza l’intero video pubblico, anche la parte che non guardi. Traccia prepara i primi 15 s per l’avvio, poi fino a 5 min in anticipo.": [
-    "Gemini analyses the entire public video, including parts you skip. Traccia prepares 15 s to start, then up to 5 min ahead.",
-    "Gemini analiza todo el vídeo público, incluidas las partes que no ves. Traccia prepara 15 s para empezar y luego hasta 5 min por adelantado.",
-    "Gemini analyse toute la vidéo publique, y compris les passages que vous sautez. Traccia prépare 15 s pour démarrer, puis jusqu’à 5 min d’avance.",
-    "Gemini analysiert das gesamte öffentliche Video, auch übersprungene Teile. Traccia bereitet zum Start 15 s und danach bis zu 5 min im Voraus vor.",
-    "Gemini は見ない部分も含めて公開動画全体を解析します。開始時に15秒分、その後は最大5分先まで準備します。",
-    "Gemini 会分析整段公开视频，包括你跳过的部分。Traccia 先准备 15 秒，之后最多提前准备 5 分钟。",
-    "O Gemini analisa todo o vídeo público, incluindo os trechos que saltar. O Traccia prepara 15 s para começar e depois até 5 min de avanço."
+  "Oltre 30 min, Traccia cerca prima i sottotitoli su YouTube e ne invia il testo a OpenRouter. Negli altri casi Gemini analizza l’intero video pubblico, fino a 3 ore. Per video più lunghi senza sottotitoli, scegli un file o Audio della scheda. Traccia prepara 15 s per iniziare, poi fino a 5 min in anticipo.": [
+    "For videos over 30 min, Traccia first looks for YouTube captions and sends their text to OpenRouter. Otherwise, Gemini analyses the entire public video, up to 3 hours. For longer videos without captions, choose a subtitle file or Tab audio. Traccia prepares 15 s to start, then up to 5 min ahead.",
+    "En vídeos de más de 30 min, Traccia busca primero subtítulos en YouTube y envía el texto a OpenRouter. En los demás casos, Gemini analiza el vídeo público completo, hasta 3 horas. Para vídeos más largos sin subtítulos, elige un archivo de subtítulos o Audio de la pestaña. Traccia prepara 15 s para empezar y luego hasta 5 min por adelantado.",
+    "Au-delà de 30 min, Traccia cherche d’abord des sous-titres sur YouTube et transmet leur texte à OpenRouter. Sinon, Gemini analyse toute la vidéo publique, dans la limite de 3 heures. Pour une vidéo plus longue sans sous-titres, choisissez un fichier de sous-titres ou le son de l’onglet. Traccia prépare 15 s pour démarrer, puis jusqu’à 5 min d’avance.",
+    "Bei Videos über 30 Min. sucht Traccia zuerst nach YouTube-Untertiteln und sendet deren Text an OpenRouter. Andernfalls analysiert Gemini das gesamte öffentliche Video bis zu einer Länge von 3 Stunden. Für längere Videos ohne Untertitel wähle eine Untertiteldatei oder Tab-Audio. Traccia bereitet zum Start 15 Sek. und danach bis zu 5 Min. im Voraus vor.",
+    "30分を超える動画では、まずYouTubeの字幕を探し、そのテキストをOpenRouterに送信します。それ以外の場合は、Geminiが最長3時間の公開動画全体を解析します。3時間を超える動画に字幕がない場合は、字幕ファイルまたはタブの音声を選んでください。Tracciaは最初に15秒分、その後は最大5分先まで音声を準備します。",
+    "对于超过 30 分钟的视频，Traccia 会先查找 YouTube 字幕，并将字幕文本发送给 OpenRouter。其他情况下，Gemini 会分析整段公开视频，最长 3 小时。如果视频超过 3 小时且没有字幕，请选择字幕文件或标签页音频。Traccia 先准备 15 秒的配音，随后最多提前准备 5 分钟。",
+    "Em vídeos com mais de 30 min, o Traccia procura primeiro legendas no YouTube e envia o texto para o OpenRouter. Nos restantes casos, o Gemini analisa todo o vídeo público, até 3 horas. Para vídeos mais longos sem legendas, escolha um ficheiro de legendas ou o áudio do separador. O Traccia prepara 15 s para começar e depois até 5 min de avanço."
   ],
   "Carica un VTT o SRT fino a 2 MB. OpenRouter elabora il testo. Traccia prepara i primi 15 s per l’avvio, poi fino a 5 min in anticipo.": [
     "Choose a VTT or SRT up to 2 MB. OpenRouter processes the text. Traccia prepares 15 s to start, then up to 5 min ahead.",

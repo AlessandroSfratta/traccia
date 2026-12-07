@@ -510,6 +510,29 @@
     if (cue && clip) playCue(s, cue, clip);
   }
 
+  async function startVideo(s, message) {
+    let subtitleText = message.subtitleText || '';
+    if (!subtitleText && s.duration > 30 * 60) {
+      showState(s, 'preparing', 'Leggo i sottotitoli…');
+      const captions = await api(s, 'captions', { videoId: s.videoId });
+      if (current !== s) return;
+      if (watchId() !== s.videoId) throw new Error('Il video è cambiato. Riapri il pannello.');
+      subtitleText = captions.subtitleText;
+    }
+    const title = document.querySelector('ytd-watch-metadata h1')?.textContent?.trim() || document.title;
+    return api(s, 'start', {
+      videoId: s.videoId,
+      targetLanguage: s.targetLanguage,
+      voice: s.voice,
+      title,
+      duration: s.duration,
+      language: 'auto',
+      subtitleText,
+      position: s.video.currentTime,
+      limitUsd: message.limitUsd,
+    });
+  }
+
   function start(message) {
     const videoId = watchId();
     const video = videoElement();
@@ -565,20 +588,7 @@
     drawTimeline(s);
     if (s.mode === 'video') {
       if (s.wantsPlay) hold(s);
-      const title = document.querySelector('ytd-watch-metadata h1')?.textContent?.trim() || document.title;
-      const started = message.restoreId
-        ? Promise.resolve()
-        : api(s, 'start', {
-            videoId,
-            targetLanguage: s.targetLanguage,
-            voice: s.voice,
-            title,
-            duration: video.duration,
-            language: 'auto',
-            subtitleText: message.subtitleText || '',
-            position: video.currentTime,
-            limitUsd: message.limitUsd,
-          });
+      const started = message.restoreId ? Promise.resolve() : startVideo(s, message);
       started
         .then((result) => {
           if (current !== s) return;

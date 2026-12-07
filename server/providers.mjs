@@ -4,6 +4,9 @@ import { getTarget, resolveVoice } from '../extension/voices.js';
 const API = 'https://openrouter.ai/api/v1';
 const EDITOR = 'openai/gpt-5.4-mini';
 const CONTEXT_CHARS = 100_000;
+// Standard Google AI Studio route for Gemini 4 Carbon, with default video resolution.
+const MAX_VIDEO_SECONDS = 3 * 60 * 60;
+const MAX_VIDEO_OUTPUT_TOKENS = 32_768;
 
 function failure(message, status = 502) {
   return Object.assign(new Error(message), { status });
@@ -213,6 +216,12 @@ export function createProvider({ apiKey, fetchImpl = fetch, budget }) {
     async fromVideo({ videoId, title, language, duration }, signal) {
       if (!/^[\w-]{11}$/.test(videoId)) throw failure('Identificatore del video YouTube non valido.', 400);
       const finiteDuration = Number.isFinite(duration) && duration > 0;
+      if (finiteDuration && duration > MAX_VIDEO_SECONDS) {
+        throw failure(
+          'Questo video è troppo lungo per l’analisi integrale. Usa i sottotitoli o seleziona Audio della scheda.',
+          400
+        );
+      }
       const data = await request(
         'responses',
         {
@@ -243,7 +252,9 @@ export function createProvider({ apiKey, fetchImpl = fetch, budget }) {
           text: {
             format: { type: 'json_schema', name: 'timed_transcript', strict: true, schema: cueSchema },
           },
-          max_output_tokens: finiteDuration ? Math.min(120_000, Math.ceil(2048 + duration * 17)) : 32_000,
+          max_output_tokens: finiteDuration
+            ? Math.min(MAX_VIDEO_OUTPUT_TOKENS, Math.ceil(2048 + duration * 17))
+            : 32_000,
         },
         signal,
         'Analisi del video',

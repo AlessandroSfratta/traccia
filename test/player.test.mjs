@@ -153,6 +153,30 @@ function fixture({ paused = false, reply } = {}) {
   };
 }
 
+test('a long YouTube lecture starts from the captions at the current position and keeps its spending limit', async () => {
+  const subtitleText = 'WEBVTT\n\n00:44:55.000 --> 00:45:01.000\nOpen the notebook.';
+  const f = fixture({ reply: call => call.op === 'captions' ? { ok: true, data: { subtitleText } } : undefined });
+  f.video.duration = 18931;
+  f.video.currentTime = 2694;
+  f.message('ui:start', { limitUsd: 0.25 });
+  await f.tick();
+  const request = f.calls.find(call => call.op === 'start');
+  assert.equal(request.subtitleText, subtitleText);
+  assert.equal(request.position, 2694);
+  assert.equal(request.limitUsd, 0.25);
+});
+
+test('stopping while YouTube loads captions prevents a subsequent paid session', async () => {
+  let release;
+  const f = fixture({ reply: call => call.op === 'captions' ? new Promise(resolve => { release = resolve; }) : undefined });
+  f.video.duration = 18931;
+  f.message('ui:start');
+  f.message('ui:stop');
+  release({ ok: true, data: { subtitleText: '' } });
+  await f.tick();
+  assert.ok(!f.calls.some(call => call.op === 'start'));
+});
+
 test('il doppiaggio segue pausa, velocità e salti e libera tutti i segmenti allo stop', async () => {
   const f = fixture();
   assert.equal(f.message('ui:start', { language: 'en', subtitleText: 'WEBVTT' }).ok, true);

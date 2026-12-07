@@ -1,12 +1,12 @@
 # Traccia privacy policy
 
-Updated December 6, 2026
+Updated December 7, 2026
 
 Traccia dubs YouTube lessons into the language you choose. Its Chrome extension controls playback. A companion service on your computer sends the material needed for the dub to OpenRouter using your own API key. OpenRouter routes it to the providers serving the selected models. Traccia operates without a developer-hosted processing server, advertising, or behavioral analytics.
 
 ## What each listening mode sends
 
-- **Public video link.** Starting this mode sends the canonical YouTube video URL, title and duration through OpenRouter to a Google Gemini model. The model analyzes the whole public video and returns a timed transcript, including passages you may never watch.
+- **Public video link.** In version 0.3.1, when you start a video longer than 30 minutes, Traccia first looks for a timed caption track on YouTube. If it finds a usable track, the companion sends the subtitle text and related context to OpenRouter for editing and translation, as it does for a subtitle file. For shorter videos, or when usable captions are unavailable, the companion sends the canonical YouTube video URL, title and duration through OpenRouter to Google Gemini. Gemini analyzes the entire public video, including passages you may never watch. For videos over 3 hours without usable captions, Traccia asks you to choose a subtitle file or capture tab audio. Version 0.3.0 sends the link directly for whole-video analysis.
 - **Subtitle file.** Starting this mode sends the text from the SRT or VTT file you picked for context and translation. Requests can include the video title, caption identifiers, timings and a working glossary.
 - **Tab audio.** Starting capture sends short audio chunks from the chosen YouTube tab for speech recognition. They can include voices, music and other sounds playing in that tab. Traccia requests the tab’s audio stream, not microphone or camera access.
 

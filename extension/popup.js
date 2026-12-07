@@ -17,7 +17,7 @@ let defaultLimit = null;
 let limitEdited = false;
 const notes = {
   video:
-    'Gemini analizza l’intero video pubblico, anche la parte che non guardi. Traccia prepara i primi 15 s per l’avvio, poi fino a 5 min in anticipo.',
+    'Oltre 30 min, Traccia cerca prima i sottotitoli su YouTube e ne invia il testo a OpenRouter. Negli altri casi Gemini analizza l’intero video pubblico, fino a 3 ore. Per video più lunghi senza sottotitoli, scegli un file o Audio della scheda. Traccia prepara 15 s per iniziare, poi fino a 5 min in anticipo.',
   file: 'Carica un VTT o SRT fino a 2 MB. OpenRouter elabora il testo. Traccia prepara i primi 15 s per l’avvio, poi fino a 5 min in anticipo.',
   live: 'OpenRouter elabora il parlato a frammenti di massimo 8 s mentre guardi. La voce segue il video con un ritardo di elaborazione.',
 };

@@ -35,11 +35,11 @@ You can change the interface language separately in **Settings**. Choose English
 
 | Speech source | When to use it |
 | --- | --- |
-| **YouTube video link** | For a public video. Gemini analyses the full video up front, so the initial wait and charge reflect its length. |
+| **YouTube video link** | In 0.3.1, Traccia first looks for YouTube captions if the video is longer than 30 minutes. When it finds a usable track, OpenRouter processes the caption text. Otherwise Gemini analyses the entire public video, up to 3 hours. For a longer video without usable captions, choose a subtitle file or tab audio. |
 | **Subtitle file** | For an SRT or VTT file up to 2 MB. Traccia follows the supplied timings and skips video analysis. |
 | **Tab audio** | To try part of a long lecture. Traccia processes the audio you play in chunks of up to eight seconds. The voice follows with a short delay. |
 
-With links or subtitle files, Traccia starts with 15 seconds of the timeline ready and prepares up to five minutes ahead. Green lines above the YouTube timeline show which sections have been translated and voiced. The dub follows YouTube’s playback controls. Reopening the same video within 30 seconds can recover the session after an accidental tab closure.
+With links or subtitle files, Traccia starts with 15 seconds of the timeline ready and prepares up to five minutes of dubbing ahead. Whole-video analysis, when used, runs up front and its cost reflects the full video length. Green lines above the YouTube timeline show which sections have been translated and voiced. The dub follows YouTube’s playback controls. Reopening the same video within 30 seconds can recover the session after an accidental tab closure.
 
 ## Costs and privacy
 

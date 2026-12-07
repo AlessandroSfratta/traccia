@@ -54,6 +54,24 @@ test('analyses a public YouTube URL once on the Google AI Studio route and prese
   assert.equal(calls.length, 1);
 });
 
+test('caps the output request for longer lectures at the standard Google AI Studio limit', async () => {
+  const { calls, provider } = fixture(({ payload }) =>
+    payload.max_output_tokens > 32_768
+      ? Response.json({ error: { code: 400 } }, { status: 400 })
+      : videoResult(cues)
+  );
+  for (const duration of [video.duration, 3600, 3 * 3600]) {
+    assert.deepEqual(await provider.fromVideo({ ...video, duration }), cues);
+  }
+  assert.deepEqual(calls.map(({ payload }) => payload.max_output_tokens), [2898, 32_768, 32_768]);
+});
+
+test('rejects links beyond the default video context before sending anything to OpenRouter', async () => {
+  const { calls, provider } = fixture(() => videoResult(cues));
+  await assert.rejects(provider.fromVideo({ ...video, duration: 18_930 }), /troppo lungo.*Audio della scheda/);
+  assert.equal(calls.length, 0);
+});
+
 test('rejects truncated or out-of-range model timelines', async () => {
   for (const result of [
     videoResult(cues, false),

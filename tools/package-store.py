@@ -18,6 +18,7 @@ FILES = sorted((
     "limit.js", "live.js", "offscreen.html", "offscreen.js", "player.js", "popup.css", "popup.html",
     "popup.js", "ranges.js", "report-messages.js", "report.css", "report.html", "report.js", "settings.css",
     "settings.html", "settings.js", "status-messages.js", "timeline.js", "ui-messages.js", "voices.js",
+    "youtube-captions.js", "youtube-transcript.js",
     "icons/buy-me-a-coffee.svg", "icons/traccia-16.png", "icons/traccia-32.png", "icons/traccia-48.png",
     "icons/traccia-128.png", *(f"_locales/{locale}/messages.json" for locale in LOCALES),
 ))
