@@ -6,22 +6,32 @@ I use YouTube to study. When a lesson is in a language I’m still learning, tra
 
 ## Install
 
-You’ll need **desktop Chrome 116+**, **Node.js 22+**, and **your own OpenRouter API key**. Both installation methods use a companion service that runs on your computer.
+You’ll need **desktop Chrome 116+**, **Node.js 22+**, and **your own OpenRouter API key**. A small service called the companion runs on your computer and prepares the audio. [Get Node.js](https://nodejs.org/en/download) · [Get an OpenRouter key](https://openrouter.ai/settings/keys)
 
-- **Chrome Web Store.** Version 0.3.0 has been submitted to Google for review. While review is pending, use the manual installation below. Once Google publishes the listing, install Traccia from the store and download the companion ZIP separately. [Chrome Web Store listing](https://chromewebstore.google.com/detail/ngpgkjgiehefmjeppndpncpikhhimmdd) · [Download the companion](https://github.com/AlessandroSfratta/traccia/releases/download/companion-v0.3.0/traccia-companion.zip)
-- **Manual installation.** Download and extract the source code, or clone the `main` branch. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the `extension` folder. This download includes the companion. [Download the source ZIP](https://github.com/AlessandroSfratta/traccia/archive/refs/heads/main.zip)
+### From GitHub
 
-For either method, start the companion from the folder containing `package.json`:
+1. **[Download Traccia for Chrome (.zip)](https://github.com/AlessandroSfratta/traccia/archive/refs/heads/main.zip)** and extract it to a folder you’ll keep. The ZIP includes the extension and the companion. You can also find it on GitHub under **Code → Download ZIP**.
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select **`traccia-main/extension`** inside the extracted folder. It contains `manifest.json`. A **Traccia** card should appear. Keep the folder in place while the extension is installed.
+4. Open a terminal in **`traccia-main`**, the folder containing `package.json`, and run the command below. No build or dependency installation is needed.
 
 ```sh
 npm start
 ```
 
-Keep the terminal open while you watch. Open **Traccia → Settings**, enter your OpenRouter key, and save it. The companion listens on `127.0.0.1:43187` and keeps the key on your computer. [Companion setup guide](https://github.com/AlessandroSfratta/traccia/blob/main/COMPANION.md) · [Get an OpenRouter key](https://openrouter.ai/settings/keys)
+Keep the terminal open while you watch. In Chrome’s **Extensions** menu, open **Traccia → Settings**, enter your OpenRouter key, and save it. The companion listens on `127.0.0.1:43187` and stores your key locally.
+
+### From the Chrome Web Store
+
+Version 0.3.0 has been submitted for review. Until Google publishes it, use the GitHub steps above. Once it’s available, install Traccia from the Store, then download and start the companion using its setup guide. [Chrome Web Store listing](https://chromewebstore.google.com/detail/ngpgkjgiehefmjeppndpncpikhhimmdd) · [Companion download and setup](COMPANION.md)
 
 ## Watch a lesson
 
-Open a YouTube video and click Traccia. Pick your listening language and voice, then start dubbing. Traccia detects the source language and uses OpenRouter’s API for transcription, translation and speech. The default voice is **Charon**, speaking Italian.
+Open a YouTube video and click Traccia. Pick your listening language and voice, then start dubbing. The default is Italian with the **Charon** voice.
+
+Traccia detects the source language and uses OpenRouter’s API for transcription, translation and speech. Before generating the voice track, it edits the translation for natural speech and pays attention to library names, commands and flags. OpenRouter is currently the only supported API service.
+
+You can change the interface language separately in **Settings**. Choose English, Italian, Spanish, French, German, Japanese, Chinese or Portuguese.
 
 | Speech source | When to use it |
 | --- | --- |
