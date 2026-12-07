@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n>Traccia · Doppiaggio</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body class="popup-page">
+  <header>
+    <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <h1>Traccia</h1>
+    <span class="connection" id="connection"><i aria-hidden="true"></i><span id="connection-label" data-i18n>Collegamento…</span></span>
+    <nav class="popup-nav" aria-label="Traccia">
+    <a class="settings-link" href="report.html" target="_blank" rel="noopener" data-i18n>Report consumi</a>
+    <button class="settings-link" id="open-settings" type="button" data-i18n>Impostazioni</button>
+    </nav>
+  </header>
+  <main>
+    <section id="settings" aria-label="Impostazioni del doppiaggio" data-i18n-aria="Impostazioni del doppiaggio">
+      <div class="language-row">
+        <div>
+          <label for="language" data-i18n>Lingua di ascolto</label>
+          <select id="language"></select>
+        </div>
+        <div>
+          <label for="voice" data-i18n>Voce Gemini</label>
+          <select id="voice"></select>
+        </div>
+      </div>
+      <div class="source">
+        <label for="source" data-i18n>Origine del parlato</label>
+        <select id="source" aria-describedby="source-note">
+          <option value="video" data-i18n>Link del video YouTube</option>
+          <option value="file" data-i18n>File di sottotitoli</option>
+          <option value="live" data-i18n>Audio della scheda</option>
+        </select>
+        <div id="file-field" hidden>
+          <label class="sr-only" for="subtitle" data-i18n>Scegli un file VTT o SRT</label>
+          <input id="subtitle" type="file" accept=".vtt,.srt,text/vtt,application/x-subrip">
+        </div>
+        <p id="source-note"></p>
+      </div>
+      <div class="budget-setting">
+        <label for="limit-usd" data-i18n>Limite sessione (USD)</label>
+        <input id="limit-usd" type="text" inputmode="decimal" autocomplete="off" placeholder="Nessun limite" data-i18n-placeholder="Nessun limite" aria-describedby="limit-note" aria-errormessage="limit-error">
+        <p id="limit-note" data-i18n>Facoltativo. Traccia controlla il costo previsto prima di ogni richiesta. L’addebito finale può variare.</p>
+        <p id="limit-error" role="status" hidden></p>
+      </div>
+    </section>
+    <section id="session" aria-label="Doppiaggio attivo" data-i18n-aria="Doppiaggio attivo" hidden>
+      <div class="session-heading">
+        <h2><strong id="active-speaker"></strong> <span id="active-language"></span></h2>
+        <span id="position"></span>
+      </div>
+      <section class="availability" aria-label="Disponibilità per l’ascolto" data-i18n-aria="Disponibilità per l’ascolto">
+        <h3 id="availability-title" role="status"></h3>
+        <p id="startup-detail"></p>
+        <progress id="startup-bar" aria-label="Video preparato per l’avvio" data-i18n-aria="Video preparato per l’avvio" hidden></progress>
+        <p id="buffer-detail" hidden></p>
+      </section>
+      <section class="work" aria-labelledby="work-title">
+        <h3 id="work-title" data-i18n>Elaborazione della sessione</h3>
+        <p id="work-pending" hidden data-i18n>In attesa della trascrizione temporizzata.</p>
+        <div id="video-work" hidden>
+          <div class="metric">
+            <div class="metric-row"><label for="translation-bar" data-i18n>Testo tradotto</label><strong id="translation-value"></strong></div>
+            <progress id="translation-bar"></progress>
+            <small id="translation-detail"></small>
+          </div>
+          <div class="metric">
+            <div class="metric-row"><label for="speech-bar" data-i18n>Voce generata</label><strong id="speech-value"></strong></div>
+            <progress id="speech-bar"></progress>
+            <small id="speech-detail"></small>
+          </div>
+        </div>
+        <div id="live-work" hidden>
+          <dl>
+            <div><dt data-i18n>Parlato ricevuto</dt><dd id="received-time"></dd></div>
+            <div><dt data-i18n>Tradotto con voce</dt><dd id="voiced-time"></dd></div>
+          </dl>
+          <small id="live-detail"></small>
+        </div>
+      </section>
+    </section>
+    <section id="billing" class="billing" aria-labelledby="billing-title" hidden>
+      <div class="metric-row"><h3 id="billing-title" data-i18n>Costo della sessione</h3><strong id="billing-total"></strong></div>
+      <dl>
+        <div><dt data-i18n>Confermato da OpenRouter</dt><dd id="billing-confirmed"></dd></div>
+        <div id="billing-estimated-row" hidden><dt data-i18n>Stimato da Traccia</dt><dd id="billing-estimated"></dd></div>
+        <div id="billing-reserved-row" hidden><dt data-i18n>Previsto per richieste in corso</dt><dd id="billing-reserved"></dd></div>
+        <div><dt data-i18n>Limite della sessione</dt><dd id="billing-limit"></dd></div>
+      </dl>
+      <p id="billing-blocked" role="status" hidden data-i18n>Budget disponibile insufficiente. Nuove richieste sospese.</p>
+    </section>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+    <button id="action" type="button" disabled><i aria-hidden="true"></i><span>Ascolta in italiano</span></button>
+  </main>
+</body>
+</html>

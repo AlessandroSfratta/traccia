@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report consumi · Traccia</title>
+  <link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="report.css">
+  <script type="module" src="report.js"></script>
+</head>
+<body class="report-page">
+  <header><span class="brand"><img src="icons/traccia-32.png" width="32" height="32" alt="">Traccia</span><nav class="page-nav" aria-label="Traccia"><a href="settings.html" data-i18n>Impostazioni</a><a href="report.html" aria-current="page" data-i18n>Report consumi</a></nav></header>
+  <main>
+    <h1 data-i18n>Report consumi</h1>
+    <p id="report-note" data-i18n>Spesa OpenRouter registrata da Traccia su questo Mac. Gli importi sono in USD.</p>
+    <p id="report-status" role="status" data-i18n>Caricamento…</p>
+    <div id="report-data" hidden>
+      <dl class="summary">
+        <div><dt data-i18n>Oggi</dt><dd id="today-total"></dd><small id="today-details"></small></div>
+        <div><dt data-i18n>Questa settimana</dt><dd id="week-total"></dd><small id="week-details"></small></div>
+        <div><dt data-i18n>Dall’inizio</dt><dd id="all-total"></dd><small id="all-details"></small></div>
+      </dl>
+      <p id="tracking" class="range-note"></p>
+      <section aria-labelledby="history-title"><h2 id="history-title" data-i18n>Storico settimanale</h2>
+        <div class="table-scroll"><table id="weekly-table"><thead><tr><th scope="col" data-i18n>Periodo</th><th scope="col" data-i18n>Confermato</th><th scope="col" data-i18n>Stimato</th><th scope="col" data-i18n>Totale</th></tr></thead><tbody id="weeks"></tbody></table></div>
+        <p id="empty" class="empty" data-i18n>La prima richiesta a pagamento comparirà qui.</p>
+      </section>
+    </div>
+    <section class="key-totals" aria-labelledby="key-totals-title">
+      <h2 id="key-totals-title" data-i18n>Consumi della chiave OpenRouter</h2>
+      <p data-i18n>Include anche i consumi precedenti e quelli di altre app con la stessa chiave. Giorno e settimana seguono UTC.</p>
+      <button id="load-key-usage" type="button" class="settings-link" data-i18n>Leggi da OpenRouter</button>
+      <p id="key-status" role="status" hidden></p>
+      <dl class="summary" id="key-summary" hidden>
+        <div><dt data-i18n>Oggi</dt><dd id="key-today"></dd></div>
+        <div><dt data-i18n>Questa settimana</dt><dd id="key-week"></dd></div>
+        <div><dt data-i18n>Dall’inizio</dt><dd id="key-all"></dd></div>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>

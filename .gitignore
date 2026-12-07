@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store
+
+.traccia/
+/release/**/*.zip
+
+# Local research, test captures and Store operator materials.
+/docs/ricerca/
+/docs/anteprime/
+/release/chrome-web-store/
+/release/companion/*
+!/release/companion/README.md

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n>Impostazioni · Traccia</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="settings.css">
+  <script type="module" src="settings.js"></script>
+</head>
+<body class="settings-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="brand"><img src="icons/traccia-32.png" width="32" height="32" alt="">Traccia</span>
+      <nav class="page-nav" aria-label="Traccia">
+        <a href="settings.html" aria-current="page" data-i18n>Impostazioni</a>
+        <a href="report.html" data-i18n>Report consumi</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <h1 data-i18n>Impostazioni</h1>
+    <div class="settings-sheet">
+      <section class="settings-row" aria-labelledby="interface-title">
+        <div class="section-intro">
+          <h2 id="interface-title" data-i18n>Interfaccia</h2>
+          <p id="language-hint" data-i18n>Le modifiche alla lingua si applicano subito.</p>
+        </div>
+        <div class="section-controls">
+          <label for="ui-language" data-i18n>Lingua dell’interfaccia</label>
+          <select id="ui-language" aria-describedby="language-hint"></select>
+          <p id="language-feedback" class="feedback" role="status" hidden></p>
+        </div>
+      </section>
+
+      <section class="settings-row" aria-labelledby="spending-title">
+        <div class="section-intro">
+          <h2 id="spending-title" data-i18n>Limite di spesa</h2>
+          <p data-i18n>Il limite si applica a ogni nuova sessione.</p>
+        </div>
+        <form id="default-budget" class="section-controls" novalidate>
+          <label for="default-limit" data-i18n>Importo per sessione</label>
+          <div class="field-action">
+            <div class="currency-field">
+              <input id="default-limit" type="text" inputmode="decimal" autocomplete="off" placeholder="Nessun limite" data-i18n-placeholder="Nessun limite" aria-describedby="limit-unit default-limit-hint" aria-errormessage="limit-feedback">
+              <span id="limit-unit">USD</span>
+            </div>
+            <button id="save-limit" type="submit" disabled data-i18n>Salva limite</button>
+          </div>
+          <p id="default-limit-hint" class="field-hint" data-i18n>Lascia vuoto per nessun limite. Inserisci 0 per bloccare le richieste a pagamento.</p>
+          <p id="limit-feedback" class="feedback" role="status" hidden></p>
+        </form>
+      </section>
+
+      <section class="settings-row" aria-labelledby="provider-title">
+        <div class="section-intro">
+          <h2 id="provider-title">OpenRouter</h2>
+          <p data-i18n>Usata per traduzione e voce. La chiave viene salvata solo su questo Mac.</p>
+        </div>
+        <div class="section-controls">
+          <div class="key-summary">
+            <div>
+              <span id="key-state" class="key-state" role="status">Collegamento…</span>
+              <p id="key-preview-row" hidden><span data-i18n>Chiave attuale</span><code id="key-preview"></code></p>
+            </div>
+            <button id="edit-key" type="button" class="secondary" aria-controls="key-form" aria-expanded="false" hidden data-i18n>Sostituisci chiave</button>
+          </div>
+          <form id="key-form" autocomplete="off" hidden>
+            <label for="api-key" data-i18n>Chiave API OpenRouter</label>
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="feedback" required>
+            <div class="key-actions">
+              <button id="save-key" type="submit" disabled data-i18n>Salva chiave</button>
+              <button id="cancel-key" type="button" class="secondary" hidden data-i18n>Annulla</button>
+            </div>
+          </form>
+          <p id="feedback" class="feedback" role="status" hidden></p>
+          <button id="retry" class="secondary" type="button" hidden data-i18n>Riprova il collegamento</button>
+          <a class="provider-link" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer"><span data-i18n>Gestisci le chiavi su OpenRouter</span><span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+    </div>
+
+    <footer class="settings-row support" aria-labelledby="support-title">
+      <h2 id="support-title" data-i18n>Supporto</h2>
+      <a class="coffee" lang="en" href="https://buymeacoffee.com/alessandrosfratta" target="_blank" rel="noopener noreferrer">
+        <img src="icons/buy-me-a-coffee.svg" width="17" height="25" alt="">
+        Buy Me a Coffee
+      </a>
+    </footer>
+  </main>
+</body>
+</html>
