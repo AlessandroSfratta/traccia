@@ -232,6 +232,7 @@ class AI:
             output_cap=min(
                 int(e.get("max_completion_tokens") or 4096) for e in endpoints
             ),
+            input_cap=min(int(e.get("max_prompt_tokens") or e.get("context_length") or 4096) for e in endpoints),
             context=min(int(e.get("context_length") or 4096) for e in endpoints),
         )
 
@@ -257,7 +258,16 @@ class AI:
                 "The chosen speech model has no supported self-describing audio format."
             )
         voices = (params.get("voice") or {}).get("values") or []
-        voice = "Charon" if "Charon" in voices else next(iter(voices), None)
+        self.narrator_instruction = ""
+        if self.spec.speechMode == "continuous" and "instructions" in params:
+            self.narrator_instruction = (
+                f"Read the supplied script in {LANGUAGES[self.spec.targetLanguage]} as a single course narrator. "
+                "Use a steady conversational pace, consistent vocal character and natural sentence pauses."
+            )
+        requested = self.spec.voice
+        if requested is not None and requested not in voices:
+            raise JobError("The export speech model does not list the selected voice. Choose a compatible Gemini TTS model.")
+        voice = requested or ("Charon" if "Charon" in voices else next(iter(voices), None))
         return fmt, voice, params.get("speed") or {}
 
     def reconcile(self, maximum=1):
@@ -283,7 +293,8 @@ class AI:
             self.next_reconcile = time() + 10
         self.ledger.reserve(reserve)
         try:
-            response = self.http.post(endpoint, headers=self.auth, json=payload)
+            response = self.http.post(endpoint, headers=self.auth, json=payload,
+                timeout=httpx.Timeout(900 if speech and self.spec.speechMode == "continuous" else 120, connect=12))
         except httpx.HTTPError:
             self.ledger.settle(None, reserve)
             raise JobError(
@@ -495,6 +506,14 @@ class AI:
             raise JobError("Text response contains missing, duplicate or empty cues.")
         return [by_id[i] for i in ids]
 
+    def fits_narration(self, text):
+        """Conservative preflight of a Gemini speech request; the actual reading rate varies."""
+        rate = self.models[self.spec.models.tts]
+        # UTF-8 bytes bound text token counts conservatively. Estimate audio separately,
+        # including languages where words need not be separated by spaces.
+        spoken_seconds = 2 + max(len(text.split()) / 2.4, len("".join(text.split())) / 15)
+        return len(text.encode("utf-8")) + len(self.narrator_instruction.encode()) + 32 <= rate["input_cap"] and spoken_seconds * 25 <= rate["output_cap"] * 0.9
+
     def speech(self, text, destination, *, seconds=None, retry=False):
         if not text.strip():
             raise JobError("Cannot synthesize an empty cue.")
@@ -509,6 +528,8 @@ class AI:
                 "response_format": self.format,
                 "output_delivery": "stream",
             }
+            if self.narrator_instruction:
+                params["instructions"] = self.narrator_instruction
             if self.voice:
                 params["voice"] = self.voice
             if retry and self.speed.get("max"):
@@ -518,7 +539,7 @@ class AI:
                     2,
                 )
             rate = self.models[model]
-            reserve = len(text.encode()) * rate["prompt"] + rate["request"]
+            reserve = (len(text.encode()) + len(self.narrator_instruction.encode())) * rate["prompt"] + rate["request"]
             # Gemini bills 25 output tokens per second of newly generated audio.
             gemini = model.startswith("google/gemini-") and rate["completion"] > 0
             expected_seconds = 2 + max(len(text.encode()) / 6, len(text.split()) * 0.75)

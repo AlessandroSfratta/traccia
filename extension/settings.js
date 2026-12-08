@@ -1,4 +1,4 @@
-import { exportConfig, defaultExportModels } from './export-config.js';
+import { exportConfig, storedExportConfig, defaultExportModels } from './export-config.js';
 import { t, languages, getLocale, region, initLocale, setLocale } from './i18n.js';
 import { parseLimit, formatLimit, readDefaultLimit } from './limit.js';
 
@@ -122,7 +122,7 @@ const exportSave = el('save-export');
 const stages = Object.keys(defaultExportModels);
 let editingExport = false;
 function showExportPreferences(value) {
-  const settings = exportConfig(value);
+  const settings = storedExportConfig(value);
   for (const stage of stages) el('model-' + stage).value = settings.models[stage];
 }
 showExportPreferences();
@@ -140,7 +140,7 @@ exportForm.addEventListener('submit', async (event) => {
   try {
     const models = Object.fromEntries(stages.map(stage => [stage, el('model-' + stage).value.trim()]));
     const preferences = exportConfig({ models });
-    await chrome.storage.local.set({ exportPreferences: preferences });
+    await chrome.storage.local.set({ exportPreferences: { ...preferences, voiceConfigVersion: 1 } });
     editingExport = false;
     feedback('export-feedback', 'Modelli salvati.');
   } catch (error) {

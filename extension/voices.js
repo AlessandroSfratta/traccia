@@ -1,4 +1,4 @@
-// Gemini 3.8 Flash Lite uses the same multilingual studio voices across these output languages.
+// Gemini 3.8 Flash Lite TTS: all 30 catalogued voices are shared by playback and export.
 const names = [
   ['Charon', 'maschile'],
   ['Puck', 'maschile'],

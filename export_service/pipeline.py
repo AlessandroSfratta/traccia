@@ -1,6 +1,8 @@
 """Resumable export stages. Only completed artifacts are committed to checkpoints."""
 
 import json
+import re
+from hashlib import sha256
 import os
 import shutil
 import zipfile
@@ -126,6 +128,78 @@ def voice_clip(folder, cue, seconds, ai):
     os.replace(initial, target)
 
 
+def narrative_unit(group, duration):
+    text = "\n".join(c["validated"] for c in group)
+    start = group[0]["start"]
+    digest = sha256(text.encode("utf-8")).hexdigest()[:16]
+    return dict(id=f"narration-{round(start * media.RATE)}-{digest}", validated=text,
+                start=start, end=min(duration, max(c["end"] for c in group)))
+
+
+def divide_narration(cue, source):
+    """Prefer a real caption boundary near the middle, retaining its original pause."""
+    start, end, text = cue["start"], cue["end"], cue["validated"]
+    inside = [c for c in source if start <= c["start"] < end]
+    if len(inside) > 1 and "\n".join(c["validated"] for c in inside) == text:
+        mid = len(inside) // 2
+        return narrative_unit(inside[:mid], end), narrative_unit(inside[mid:], end)
+    # A single unusually long caption has only its outer timestamps. Interpolate the internal split.
+    if len(text) < 2:
+        raise JobError("A single subtitle exceeds the speech model limit.")
+    middle = len(text) // 2
+    boundaries = [m.end() for m in re.finditer(r"\s+|[。！？]", text) if 0 < m.end() < len(text)]
+    cut = min(boundaries, key=lambda offset: abs(middle - offset), default=middle)
+    time = start + (end - start) * cut / len(text)
+    return (narrative_unit([dict(start=start, end=time, validated=text[:cut].rstrip())], end),
+            narrative_unit([dict(start=time, end=end, validated=text[cut:].lstrip())], end))
+
+
+def narration_units(cues, duration, ai):
+    """Use one full script when it fits. Otherwise favor pauses and sentence ends near the limit."""
+    result = []
+    start = 0
+    while start < len(cues):
+        # Grow exponentially before searching the endpoint, to keep long courses inexpensive.
+        width = 1
+        while start + width < len(cues) and ai.fits_narration(narrative_unit(cues[start:start+width], duration)["validated"]):
+            width *= 2
+        lo, hi = start, min(len(cues), start + width)
+        while lo < hi:
+            end = (lo + hi + 1) // 2
+            if ai.fits_narration(narrative_unit(cues[start:end], duration)["validated"]):
+                lo = end
+            else:
+                hi = end - 1
+        end = lo
+        if end == start:
+            parts = divide_narration(narrative_unit(cues[start:start+1], duration), [])
+            result.extend(narration_units(list(parts), duration, ai))
+            start += 1
+            continue
+        if end < len(cues):
+            candidates = range(start + max(1, (end-start)*2//3), end+1)
+            def boundary(i):
+                pause = cues[i]["start"] - cues[i-1]["end"]
+                sentence_end = bool(re.search(r'[.!?。！？][”’"]?$', cues[i-1]["validated"].rstrip()))
+                return (pause >= 1.0, min(pause, 5) if pause >= 1.0 else 0, sentence_end, i)
+            end = max(candidates, key=boundary)
+        result.append(narrative_unit(cues[start:end], duration))
+        start = end
+    return result
+
+
+def narrate_unit(folder, cue, ai):
+    path = folder / (cue["id"] + ".wav")
+    frames = media.pcm_info(path)
+    if frames is None:
+        ai.speech(cue["validated"], path, seconds=cue["end"] - cue["start"])
+        frames = media.pcm_info(path)
+    if not frames:
+        raise JobError("The synthesizer did not return a readable 24 kHz mono voice segment.")
+    return not (ai.spec.models.tts.startswith("google/gemini-") and
+                frames / media.RATE * 25 >= ai.models[ai.spec.models.tts]["output_cap"] - 25)
+
+
 def srt_stamp(seconds):
     millis = round(seconds * 1000)
     seconds, ms = divmod(millis, 1000)
@@ -134,7 +208,7 @@ def srt_stamp(seconds):
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 
-def package(folder, meta, spec, raw, cues, audio, video):
+def package(folder, meta, spec, raw, cues, audio, video, units):
     lang = spec.targetLanguage
     files = [video, audio]
     for name, field, rows in (
@@ -179,6 +253,11 @@ def package(folder, meta, spec, raw, cues, audio, video):
             "targetLanguage": lang,
             "models": spec.models.model_dump(),
             "ttsBackend": spec.ttsBackend,
+            "speechMode": spec.speechMode,
+            "voice": spec.voice,
+            "speechBlocks": len(units),
+            "narrationWindows": [{"start": c["start"], "end": c["end"]} for c in units] if spec.speechMode == "continuous" else None,
+
             "lipSync": False,
             "voiceCloning": False,
             "billing": billing,
@@ -230,14 +309,24 @@ def run_export(folder, spec, key, progress):
         text_stage(folder, cues, "validation", "validate", "validated", context, ai, progress)
         clips = folder / "clips"
         clips.mkdir(exist_ok=True)
-        for i, cue in enumerate(cues):
-            progress("speech", i, len(cues))
-            seconds = media.slot_end(cues, i, duration) - cue["start"]
-            voice_clip(clips, cue, seconds, ai)
-        progress("speech", len(cues), len(cues))
+        units = cues if spec.speechMode == "segments" else narration_units(cues, duration, ai)
+        i = 0
+        while i < len(units):
+            cue = units[i]
+            progress("speech", i, len(units))
+            if spec.speechMode == "segments":
+                voice_clip(clips, cue, media.slot_end(units, i, duration) - cue["start"], ai)
+            elif not narrate_unit(clips, cue, ai):
+                # Keep the capped take as a durable marker. A resume reuses the split and its finished children.
+                if len(cue["validated"].split()) < 4 and len(cue["validated"]) < 40:
+                    raise JobError("The narration reached the speech model output limit.")
+                units[i:i+1] = divide_narration(cue, cues)
+                continue
+            i += 1
+        progress("speech", len(units), len(units))
     progress("synchronization")
-    audio = media.sync_audio(folder, cues, duration)
+    audio = media.sync_audio(folder, units, duration)
     progress("integration")
     video = media.mux(folder, source, audio, spec.targetLanguage, duration)
     progress("packaging")
-    package(folder, meta, spec, raw, cues, audio, video)
+    package(folder, meta, spec, raw, cues, audio, video, units)

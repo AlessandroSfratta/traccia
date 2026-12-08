@@ -2,7 +2,7 @@ export const defaultExportModels = {
   enhancement: 'google/gemma-4-26b-a4b-it',
   translation: 'qwen/qwen4-35b-a3b',
   validation: 'google/gemma-4-26b-a4b-it',
-  tts: 'fish-audio/drama-3',
+  tts: 'google/gemini-3.8-flash-lite-tts',
 };
 
 export function exportConfig(value = {}) {
@@ -15,4 +15,12 @@ export function exportConfig(value = {}) {
     models[stage] = model;
   }
   return { ttsBackend: 'openrouter', models };
+}
+
+// The previous settings form saved every default, including Fish, on any edit.
+export function storedExportConfig(value) {
+  const config = exportConfig(value);
+  if (value?.voiceConfigVersion === undefined && config.models.tts === 'fish-audio/drama-3')
+    config.models.tts = defaultExportModels.tts;
+  return config;
 }

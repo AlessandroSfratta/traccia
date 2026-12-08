@@ -49,6 +49,8 @@ const exportPhases = {
 };
 
 const exportErrors = {
+  "The export speech model does not list the selected voice. Choose a compatible Gemini TTS model.": "Il modello vocale non offre la voce scelta. Seleziona un modello Gemini TTS compatibile.",
+  "The narration reached the speech model output limit.": "La narrazione ha raggiunto il limite del modello vocale.",
   "OpenRouter returned an incomplete text response. Resume to retry this batch.": "Il modello di testo ha restituito una risposta incompleta. Riprendi l’esportazione per ritentare.",
   "The text model reached its output token limit.": "Il modello di testo ha raggiunto il limite di token in uscita.",
   "The text model returned no readable text.": "Il modello ha restituito una risposta senza testo leggibile.",
@@ -67,7 +69,7 @@ const exportErrors = {
 };
 
 function renderExport() {
-  const state = exportScope === videoId + ':' + language.value ? exportState : null;
+  const state = exportScope === [videoId, language.value, voice.value].join(':') ? exportState : null;
   const running = state && ['queued', 'running'].includes(state.state);
   const downloading = state?.state === 'complete' && !['complete', 'interrupted', 'error'].includes(state.delivery);
   const resume = ['failed', 'interrupted'].includes(state?.state) && state?.sameConfig !== false;
@@ -101,7 +103,7 @@ function renderExport() {
 
 async function exportRequest(type) {
   if (!videoId || (type === 'export:inspect' && (exportReading || exportBusy))) return;
-  const scope = videoId + ':' + language.value;
+  const scope = [videoId, language.value, voice.value].join(':');
   if (scope !== exportScope) {
     exportState = null;
     exportError = '';
@@ -111,13 +113,13 @@ async function exportRequest(type) {
   else exportReading = true;
   renderExport();
   try {
-    const state = await worker({ type, tabId, videoId, targetLanguage: language.value, limitUsd: inputLimit() });
-    if (scope === videoId + ':' + language.value) {
+    const state = await worker({ type, tabId, videoId, targetLanguage: language.value, voice: voice.value, limitUsd: inputLimit() });
+    if (scope === [videoId, language.value, voice.value].join(':')) {
       exportState = state?.jobId ? state : null;
       exportError = '';
     }
   } catch (error) {
-    if (scope === videoId + ':' + language.value) exportError = error.message;
+    if (scope === [videoId, language.value, voice.value].join(':')) exportError = error.message;
   } finally {
     if (type === 'export:go') exportBusy = false;
     else exportReading = false;
@@ -629,7 +631,10 @@ language.addEventListener('change', () => {
   saveVoice();
   void exportRequest('export:inspect');
 });
-voice.addEventListener('change', saveVoice);
+voice.addEventListener('change', () => {
+  saveVoice();
+  void exportRequest('export:inspect');
+});
 limitInput.addEventListener('input', () => {
   limitEdited = true;
   limitLoaded = true;

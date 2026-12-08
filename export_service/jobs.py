@@ -25,7 +25,7 @@ class Models(Input):
     enhancement: Slug = "google/gemma-4-26b-a4b-it"
     translation: Slug = "qwen/qwen4-35b-a3b"
     validation: Slug = "google/gemma-4-26b-a4b-it"
-    tts: Slug = "fish-audio/drama-3"
+    tts: Slug = "google/gemini-3.8-flash-lite-tts"
 
 
 class Start(Input):
@@ -33,6 +33,9 @@ class Start(Input):
     videoId: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
     targetLanguage: Language = "it"
     models: Models = Field(default_factory=Models)
+    # Older saved jobs lack this field and retain their original per-cue voice policy.
+    voice: Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")] | None = None
+    speechMode: Literal["segments", "continuous"] = "segments"
     ttsBackend: Literal["openrouter"] = "openrouter"
     limitUsd: Amount | None = None
 

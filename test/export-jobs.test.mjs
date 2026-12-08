@@ -148,3 +148,17 @@ test('an unfinished start from a retired backend cannot silently become a paid c
   assert.equal(f.storage[key], undefined);
   assert.equal(f.calls.length, 0);
 });
+
+test('new Gemini exports capture the popup voice and keep it across worker restarts', async () => {
+  const f = fixture();
+  f.storage.exportPreferences = {models:{tts:'fish-audio/drama-3'}};
+  const job = await f.jobs.handle({...click, voice:'Kore'});
+  const request = f.calls.find(call => call.op === 'export/start').body;
+  assert.equal(request.voice, 'Kore');
+  assert.equal(request.models.tts, 'google/gemini-3.8-flash-lite-tts');
+  assert.equal(request.speechMode, 'continuous');
+  const status = await f.restart().handle({...click, type:'export:inspect', voice:'Charon'});
+  assert.equal(status.jobId, job.jobId);
+  assert.equal(status.sameConfig, false);
+  assert.equal(f.calls.filter(call => call.op === 'export/start').length, 1);
+});

@@ -1,5 +1,5 @@
-import { exportConfig } from './export-config.js';
-import { getTarget } from './voices.js';
+import { storedExportConfig } from './export-config.js';
+import { resolveVoice } from './voices.js';
 
 const prefix = 'traccia:export:';
 const ticketOrigin = 'http://127.0.0.1:43187';
@@ -111,14 +111,14 @@ export function createExportJobs(chrome, api) {
   async function handle(message) {
     const { videoId, targetLanguage, limitUsd } = message;
     if (!/^[\w-]{11}$/.test(videoId) || typeof targetLanguage !== 'string') throw new Error('Apri un video di YouTube.');
-    getTarget(targetLanguage);
+    const { voice } = resolveVoice(targetLanguage, message.voice);
     const key = prefix + videoId + ':' + targetLanguage;
     return ordered(key, async () => {
       let record = await get(key);
       if (message.type === 'export:inspect' && !record) return null;
       const { exportPreferences } = await chrome.storage.local.get('exportPreferences');
-      const config = exportConfig(exportPreferences);
-      const sameConfig = record && record.spec.ttsBackend === config.ttsBackend &&
+      const config = storedExportConfig(exportPreferences);
+      const sameConfig = record && record.spec.voice === voice && record.spec.speechMode === 'continuous' && record.spec.ttsBackend === config.ttsBackend &&
         Object.keys(config.models).every(stage => record.spec.models[stage] === config.models[stage]);
       if (message.type === 'export:inspect') {
         const status = await refresh(key, record);
@@ -166,7 +166,7 @@ export function createExportJobs(chrome, api) {
         }
       } else {
         const jobId = crypto.randomUUID();
-        record = { spec: { jobId, videoId, targetLanguage, ...config, limitUsd }, pendingStart: true,
+        record = { spec: { jobId, videoId, targetLanguage, voice, speechMode: 'continuous', ...config, limitUsd }, pendingStart: true,
           status: { jobId, videoId, targetLanguage, state: 'queued', phase: 'queued', done: 0, total: 0 } };
         await schedule(key);
         await save(key, record);

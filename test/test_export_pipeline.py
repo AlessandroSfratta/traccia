@@ -82,6 +82,45 @@ class SimulatedAI:
 
 
 class PipelineTests(unittest.TestCase):
+    def test_continuous_export_uses_the_whole_validated_script_and_caches_the_take(self):
+        class Voice:
+            def __init__(self):
+                self.calls = []
+                self.spec = Start(jobId=uuid.uuid4(), videoId="abcdefghijk", voice="Puck", speechMode="continuous")
+                self.models = {self.spec.models.tts: {"output_cap": 16384}}
+            def fits_narration(self, text):
+                return True
+            def speech(self, text, dest, *, seconds):
+                self.calls.append(text)
+                voice(dest, 1)
+        ai = Voice()
+        cues = [dict(start=0.25, end=0.9, validated="Apri Python."),
+                dict(start=1.2, end=2, validated="Controlla il risultato.")]
+        units = pipeline.narration_units(cues, 2, ai)
+        self.assertEqual(len(units), 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"clips").mkdir()
+            for _ in range(2):
+                self.assertTrue(pipeline.narrate_unit(root/"clips", units[0], ai))
+            audio = media.sync_audio(root, units, 2)
+            self.assertEqual(media.pcm_info(audio), 48000)
+        self.assertEqual(ai.calls, ["Apri Python.\nControlla il risultato."])
+
+    def test_long_narration_retains_every_cue_and_pause_at_block_boundaries(self):
+        class Voice:
+            def fits_narration(self, text): return len(text.splitlines()) <= 3 and len(text) <= 64
+        cues = [dict(start=i*10, end=i*10+5, validated=f"Lezione {i}.") for i in range(8)]
+        units = pipeline.narration_units(cues, 80, Voice())
+        self.assertEqual(len(units), 3)
+        self.assertEqual("\n".join(x["validated"] for x in units), "\n".join(x["validated"] for x in cues))
+        self.assertEqual([(x["start"], x["end"]) for x in units], [(0,25),(30,55),(60,75)])
+        huge = [dict(start=0, end=180, validated=" ".join(["Python"]*100))]
+        parts=pipeline.narration_units(huge,180,Voice())
+        self.assertEqual(" ".join(x["validated"] for x in parts),huge[0]["validated"])
+        self.assertEqual((parts[0]["start"],parts[-1]["end"]), (0,180))
+        self.assertTrue(all(Voice().fits_narration(x["validated"]) for x in parts))
+
     def test_truncated_batch_resumes_only_the_unfinished_half(self):
         class Translator:
             def __init__(self):

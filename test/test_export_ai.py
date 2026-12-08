@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 
 from export_service.ai import AI
-from export_service.jobs import JobError, Start
+from export_service.jobs import JobError, Models, Start
 
 
 def wav_bytes():
@@ -32,6 +32,9 @@ class FakeRouter:
     def __call__(self, request):
         path = request.url.path.removeprefix("/api/v1")
         if request.method == "GET":
+            if path.endswith("/audio/speech/models/google/gemini-3.8-flash-lite-tts"):
+                return httpx.Response(200, json={"output_modalities":[{"type":"speech","supported_parameters":{
+                    "voice":{"values":["Charon","Puck"]},"response_format":{"values":["wav"]}}}]})
             if path.startswith("/audio/speech/models/"):
                 return httpx.Response(
                     200,
@@ -51,7 +54,7 @@ class FakeRouter:
                 )
             if path.startswith("/models/"):
                 name = path.removeprefix("/models/").removesuffix("/endpoints")
-                voice = name == "fish-audio/drama-3"
+                voice = name in ("fish-audio/drama-3","google/gemini-3.8-flash-lite-tts")
                 return httpx.Response(
                     200,
                     json={
@@ -94,6 +97,8 @@ class FakeRouter:
             return httpx.Response(
                 self.failure, json={"error": {"message": "sensitive raw data"}}
             )
+        if path == "/audio/speech" and payload["response_format"] == "wav":
+            return httpx.Response(200, content=wav_bytes(), headers={"content-type":"audio/wav"})
         if path == "/audio/speech":
             mp3 = subprocess.run(
                 [
@@ -148,7 +153,7 @@ class ExportAI(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.folder = Path(self.temp.name)
         self.router = FakeRouter()
-        self.spec = Start(jobId=uuid.uuid4(), videoId="0123456789A", limitUsd=1)
+        self.spec = Start(jobId=uuid.uuid4(), videoId="0123456789A", limitUsd=1, models=Models(tts="fish-audio/drama-3"))
         self.cues = [
             {"id": "aa", "start": 0, "end": 2, "text": "Check Python."},
             {"id": "bb", "start": 2, "end": 4, "text": "Check pip."},
@@ -194,6 +199,22 @@ class ExportAI(unittest.TestCase):
         with self.assertRaises(JobError):
             self.ai().text("translate", self.cues, "Python")
         self.assertEqual(len(self.router.paid), 1)
+
+    def test_gemini_uses_the_selected_voice_for_each_request_and_retry(self):
+        self.spec.models = Models()
+        self.spec.voice = "Puck"
+        ai = self.ai()
+        for retry in (False, True):
+            ai.speech("Una frase. E la successiva.", self.folder / "clip.wav", seconds=3, retry=retry)
+        self.assertEqual([p["voice"] for p in self.router.paid], ["Puck", "Puck"])
+        self.assertTrue(all(p["model"] == "google/gemini-3.8-flash-lite-tts" for p in self.router.paid))
+
+    def test_unknown_voice_is_rejected_before_billing(self):
+        self.spec.models = Models()
+        self.spec.voice = "Unknown"
+        with self.assertRaisesRegex(JobError, "selected voice"):
+            self.ai()
+        self.assertEqual(self.router.paid, [])
 
     def test_pipeline_contract_and_cost(self):
         ai = self.ai()

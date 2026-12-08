@@ -345,7 +345,7 @@ test('il pulsante ZIP usa il video attivo, la lingua e il limite anche senza una
   assert.equal(nodes['export-action'].disabled,false);
   await nodes['export-action'].trigger('click');
   const sent = messages.find(message => message.type === 'export:go');
-  assert.deepEqual(sent, {type:'export:go', tabId:tab.id, videoId, targetLanguage:'fr', limitUsd:0.1});
+  assert.deepEqual(sent, {type:'export:go', tabId:tab.id, videoId, targetLanguage:'fr', voice:'Charon', limitUsd:0.1});
   assert.equal(messages.some(message => message.type === 'ui:start'),false);
 });
 

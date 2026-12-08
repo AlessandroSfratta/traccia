@@ -298,6 +298,7 @@ def run():
                     popup.evaluate("document.querySelector('#action').click()")
                     popup.evaluate("""(() => {
                         const lang=document.querySelector('#language'); lang.value='fr'; lang.dispatchEvent(new Event('change'));
+                        const voice=document.querySelector('#voice'); voice.value='Puck'; voice.dispatchEvent(new Event('change'));
                         const limit=document.querySelector('#limit-usd'); limit.value='0.1'; limit.dispatchEvent(new Event('input'));
                         document.querySelector('#export-action').click();
                     })()""")
@@ -311,6 +312,8 @@ def run():
                         spec["targetLanguage"],
                         spec["limitUsd"],
                     ) == (VIDEO_ID, "fr", 0.1)
+                    assert spec["voice"] == "Puck" and spec["speechMode"] == "continuous"
+                    assert spec["models"]["tts"] == "google/gemini-3.8-flash-lite-tts"
                     assert spec["models"]["translation"] == "fixture/translation"
                     popup.close()
                     assert not any(

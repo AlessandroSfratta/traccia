@@ -286,13 +286,13 @@ test('le preferenze ZIP salvano i quattro modelli OpenRouter separatamente dalla
   const saved = {};
   const {nodes, sent} = await settings(t, () => ({ok:true,data:{configured:true,keyPreview:null}}), saved);
   assert.equal(nodes['model-enhancement'].value,'google/gemma-4-26b-a4b-it');
-  assert.equal(nodes['model-tts'].value,'fish-audio/drama-3');
+  assert.equal(nodes['model-tts'].value,'google/gemini-3.8-flash-lite-tts');
   nodes['model-translation'].value='qwen/example';
   nodes['export-preferences'].listeners.input();
   await nodes['export-preferences'].listeners.submit({preventDefault(){}});
   assert.deepEqual(saved.exportPreferences,{
-    ttsBackend:'openrouter',
-    models:{enhancement:'google/gemma-4-26b-a4b-it',translation:'qwen/example',validation:'google/gemma-4-26b-a4b-it',tts:'fish-audio/drama-3'},
+    ttsBackend:'openrouter', voiceConfigVersion:1,
+    models:{enhancement:'google/gemma-4-26b-a4b-it',translation:'qwen/example',validation:'google/gemma-4-26b-a4b-it',tts:'google/gemini-3.8-flash-lite-tts'},
   });
   assert.deepEqual(sent,[{type:'settings:status'}]);
   nodes['model-translation'].value='bad';
