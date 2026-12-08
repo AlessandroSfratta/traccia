@@ -285,14 +285,14 @@ test('l’errore di salvataggio della lingua è accanto al selettore e conserva 
 test('le preferenze ZIP salvano i quattro modelli OpenRouter separatamente dalla chiave',async (t) => {
   const saved = {};
   const {nodes, sent} = await settings(t, () => ({ok:true,data:{configured:true,keyPreview:null}}), saved);
-  assert.equal(nodes['model-enhancement'].value,'google/gemma-4-26b-a4b-it');
+  assert.equal(nodes['model-enhancement'].value,'openai/gpt-5.4-mini');
   assert.equal(nodes['model-tts'].value,'google/gemini-3.8-flash-lite-tts');
   nodes['model-translation'].value='qwen/example';
   nodes['export-preferences'].listeners.input();
   await nodes['export-preferences'].listeners.submit({preventDefault(){}});
   assert.deepEqual(saved.exportPreferences,{
-    ttsBackend:'openrouter', voiceConfigVersion:1,
-    models:{enhancement:'google/gemma-4-26b-a4b-it',translation:'qwen/example',validation:'google/gemma-4-26b-a4b-it',tts:'google/gemini-3.8-flash-lite-tts'},
+    ttsBackend:'openrouter', voiceConfigVersion:1, contextualTextDefaults:true,
+    models:{enhancement:'openai/gpt-5.4-mini',translation:'qwen/example',validation:'openai/gpt-5.4-mini',tts:'google/gemini-3.8-flash-lite-tts'},
   });
   assert.deepEqual(sent,[{type:'settings:status'}]);
   nodes['model-translation'].value='bad';

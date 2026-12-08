@@ -1,6 +1,6 @@
 {
   "name": "traccia-youtube",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },

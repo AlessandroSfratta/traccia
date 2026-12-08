@@ -140,7 +140,7 @@ exportForm.addEventListener('submit', async (event) => {
   try {
     const models = Object.fromEntries(stages.map(stage => [stage, el('model-' + stage).value.trim()]));
     const preferences = exportConfig({ models });
-    await chrome.storage.local.set({ exportPreferences: { ...preferences, voiceConfigVersion: 1 } });
+    await chrome.storage.local.set({ exportPreferences: { ...preferences, voiceConfigVersion: 1, contextualTextDefaults: true } });
     editingExport = false;
     feedback('export-feedback', 'Modelli salvati.');
   } catch (error) {

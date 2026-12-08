@@ -22,9 +22,9 @@ class Input(BaseModel):
 
 
 class Models(Input):
-    enhancement: Slug = "google/gemma-4-26b-a4b-it"
-    translation: Slug = "qwen/qwen4-35b-a3b"
-    validation: Slug = "google/gemma-4-26b-a4b-it"
+    enhancement: Slug = "openai/gpt-5.4-mini"
+    translation: Slug = "openai/gpt-5.4-mini"
+    validation: Slug = "openai/gpt-5.4-mini"
     tts: Slug = "google/gemini-3.8-flash-lite-tts"
 
 

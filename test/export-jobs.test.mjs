@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createExportJobs } from '../extension/export-jobs.js';
-import { defaultExportModels, exportConfig } from '../extension/export-config.js';
+import { defaultExportModels, exportConfig, storedExportConfig } from '../extension/export-config.js';
 
 const click = { type: 'export:go', tabId: 7, videoId: '0123456789A', targetLanguage: 'it', limitUsd: 0.1 };
 const url = 'http://127.0.0.1:43187/export-download/' + 'a'.repeat(64);
@@ -161,4 +161,13 @@ test('new Gemini exports capture the popup voice and keep it across worker resta
   assert.equal(status.jobId, job.jobId);
   assert.equal(status.sameConfig, false);
   assert.equal(f.calls.filter(call => call.op === 'export/start').length, 1);
+});
+
+test('contextual export defaults migrate old presets while keeping custom and explicitly saved models', () => {
+  const models = {enhancement:'google/gemma-4-26b-a4b-it',translation:'qwen/qwen4-35b-a3b',validation:'example/custom'};
+  const current = storedExportConfig({models,voiceConfigVersion:1});
+  assert.equal(current.models.translation, 'openai/gpt-5.4-mini');
+  assert.equal(current.models.enhancement, 'openai/gpt-5.4-mini');
+  assert.equal(current.models.validation, 'example/custom');
+  assert.equal(storedExportConfig({models,contextualTextDefaults:true}).models.translation, models.translation);
 });

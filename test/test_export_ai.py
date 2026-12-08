@@ -216,6 +216,24 @@ class ExportAI(unittest.TestCase):
             self.ai()
         self.assertEqual(self.router.paid, [])
 
+    def test_revision_and_translation_have_distinct_language_contracts(self):
+        ai = self.ai()
+        cues = [dict(id="13", start=20, end=23, text="Their trunks are long.")]
+        context = dict(title="Zoo visit", source_language="en", video_notes="Animals",
+                       preceding=["Look at the elephants."], following=[])
+        ai.text("enhance", cues, context)
+        ai.text("translate", cues, context)
+        ai.text("validate", [dict(cues[0], enhanced=cues[0]["text"], translated="Le loro trombe.")], context)
+        enhancement, translation, validation = self.router.paid
+        self.assertNotIn("target_language", json.loads(enhancement["messages"][1]["content"]))
+        for request in (translation, validation):
+            body = json.loads(request["messages"][1]["content"])
+            self.assertEqual(request["model"], "openai/gpt-5.4-mini")
+            self.assertEqual(body["target_language"], "Italian")
+            self.assertEqual(body["global_context"]["preceding"], ["Look at the elephants."])
+            self.assertEqual(body["cues"][0]["text"], "Their trunks are long.")
+        self.assertIn("Le loro trombe.", validation["messages"][1]["content"])
+
     def test_pipeline_contract_and_cost(self):
         ai = self.ai()
         context = ai.context(self.cues)

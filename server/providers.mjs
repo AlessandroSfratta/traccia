@@ -296,7 +296,7 @@ export function createProvider({ apiKey, fetchImpl = fetch, budget }) {
       for (const chapter of chapters(cues)) {
         notes = await edit(
           `Crea una breve scheda di lavoro in ${target.label} per adattare questo tutorial al doppiaggio. ` +
-            'Indica tema, termini tecnici, grafie di librerie, comandi, sigle e indicazioni di pronuncia utili. ' +
+            'Indica tema, referenti e indizi che distinguono i significati delle parole ambigue. Conserva grafie di librerie, comandi, sigle e indicazioni di pronuncia utili. ' +
             'Integra il capitolo con le note precedenti. Mantieni solo dettagli attestati. Massimo 400 parole.',
           {
             title,
@@ -318,10 +318,12 @@ export function createProvider({ apiKey, fetchImpl = fetch, budget }) {
       const target = getTarget(targetLanguage);
       const source = segments.map(({ id, start, end, text }) => ({ id: String(id), start, end, text }));
       const encoded = await edit(
-        'Sei il redattore del doppiaggio di un tutorial IT. Correggi punteggiatura, esitazioni e ' +
+        'Sei il redattore del doppiaggio di un video. Correggi punteggiatura, esitazioni e ' +
           `riconoscimenti evidentemente errati della fonte. Scrivi ogni battuta nella lingua di ascolto: ${target.label} (${target.code}). ` +
-          'Usa una formulazione naturale da ascoltare in quella lingua. Se coincide con la lingua della fonte, ' +
-          'mantieni il significato e limitati alla revisione. Restituisci per ogni ID una sola battuta da leggere, ' +
+          'Scegli il termine idiomatico per il referente descritto. Ricostruisci la frase anche tra battute vicine e usa titolo e contesto per risolvere le ambiguità. Se gli indizi non bastano, conserva l’incertezza. Se coincide con la lingua della fonte, ' +
+          'mantieni il significato e limitati alla revisione. ' +
+          (target.code === 'it' ? 'Per esempio, trunk indica la proboscide per un elefante, il tronco per un albero e il bagagliaio per un’auto. Applica la scelta solo al referente attestato. ' : '') +
+          'Restituisci per ogni ID una sola battuta da leggere, ' +
           'nei tempi disponibili. Mantieni intenzione, interiezioni significative, numeri, negazioni, unità e ordine. ' +
           'Conserva i nomi tecnici; per comandi, versioni e flag usa una pronuncia inequivocabile, distinguendo ' +
           'maiuscole e minuscole quando necessario. Il glossario è un aiuto per il contesto. Niente riassunti, ' +

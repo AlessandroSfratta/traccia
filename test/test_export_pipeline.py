@@ -59,12 +59,12 @@ class SimulatedAI:
     def close(self):
         pass
 
-    def context(self, cues):
+    def context(self, cues, **source):
         self.stages.append("context")
         return "Preserve npm and Python."
 
     def text(self, stage, cues, context):
-        assert context == "Preserve npm and Python."
+        assert context["video_notes"] == "Preserve npm and Python."
         self.stages.append(stage)
         if stage == "enhance":
             return [c["text"].capitalize() for c in cues]
@@ -121,6 +121,22 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual((parts[0]["start"],parts[-1]["end"]), (0,180))
         self.assertTrue(all(Voice().fits_narration(x["validated"]) for x in parts))
 
+    def test_adjacent_original_captions_cross_batch_boundaries_as_context_only(self):
+        calls = []
+        class Translator:
+            def text(self, method, batch, context):
+                calls.append((len(batch), context))
+                return [c["text"] for c in batch]
+        cues = [dict(id=str(n), text="At the zoo.") for n in range(13)]
+        cues[11]["text"], cues[12]["text"] = "Look at the elephants.", "Their trunks are long."
+        with tempfile.TemporaryDirectory() as tmp:
+            pipeline.text_stage(Path(tmp), cues, "translation", "translate", "translated",
+                                {"source_language":"en"}, Translator(), lambda *args: None)
+        self.assertEqual([n for n, _ in calls], [12, 1])
+        self.assertEqual(calls[0][1]["following"], ["Their trunks are long."])
+        self.assertEqual(calls[1][1]["preceding"][-1], "Look at the elephants.")
+        self.assertEqual(len([c for c in cues if c.get("translated")]), 13)
+
     def test_truncated_batch_resumes_only_the_unfinished_half(self):
         class Translator:
             def __init__(self):
@@ -142,9 +158,9 @@ class PipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "000001.json"
             with self.assertRaises(JobError):
-                pipeline.completed_lines(target, batch, "translate", "Python", ai)
+                pipeline.completed_lines(target, batch, "translate", {}, ai)
             ai.calls.clear()
-            lines = pipeline.completed_lines(target, batch, "translate", "Python", ai)
+            lines = pipeline.completed_lines(target, batch, "translate", {}, ai)
             self.assertEqual(lines, ["Voce " + str(i) for i in range(7)])
             self.assertEqual(ai.calls, [("3", "4", "5", "6")])
 

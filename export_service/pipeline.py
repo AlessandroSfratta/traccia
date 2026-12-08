@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import media
-from .ai import AI, OutputLimit
+from .ai import AI, IncompleteCueBatch, OutputLimit
 from .jobs import JobError, write_json
 
 
@@ -54,6 +54,10 @@ def batches(segments):
         yield batch
 
 
+def neighbors(cues):
+    return [c["text"][:1500] for c in cues]
+
+
 def completed_lines(path, batch, method, context, ai):
     if path.exists():
         return read(path)
@@ -61,7 +65,7 @@ def completed_lines(path, batch, method, context, ai):
     if not split.exists():
         try:
             lines = ai.text(method, batch, context)
-        except OutputLimit:
+        except (OutputLimit, IncompleteCueBatch):
             if len(batch) == 1:
                 raise
             split.touch()
@@ -73,8 +77,10 @@ def completed_lines(path, batch, method, context, ai):
             write_json(path, lines)
             return lines
     mid = len(batch) // 2
-    left = completed_lines(path.with_suffix(".left.json"), batch[:mid], method, context, ai)
-    right = completed_lines(path.with_suffix(".right.json"), batch[mid:], method, context, ai)
+    left_context = {**context, "following": (neighbors(batch[mid:mid+2]) + context.get("following", []))[:2]}
+    right_context = {**context, "preceding": (context.get("preceding", []) + neighbors(batch[max(0,mid-2):mid]))[-2:]}
+    left = completed_lines(path.with_suffix(".left.json"), batch[:mid], method, left_context, ai)
+    right = completed_lines(path.with_suffix(".right.json"), batch[mid:], method, right_context, ai)
     write_json(path, left + right)
     return left + right
 
@@ -86,7 +92,10 @@ def text_stage(folder, segments, phase, method, field, context, ai, progress):
     for batch in batches(segments):
         progress(phase, done, len(segments))
         path = location / (batch[0]["id"] + ".json")
-        lines = completed_lines(path, batch, method, context, ai)
+        end = done + len(batch)
+        surrounding = {**context, "preceding": neighbors(segments[max(0,done-2):done]),
+                       "following": neighbors(segments[end:end+2])}
+        lines = completed_lines(path, batch, method, surrounding, ai)
         if (
             not isinstance(lines, list)
             or len(lines) != len(batch)
@@ -302,8 +311,8 @@ def run_export(folder, spec, key, progress):
         progress("context")
         context_file = folder / "context.json"
         if not context_file.exists():
-            write_json(context_file, ai.context(cues))
-        context = read(context_file)
+            write_json(context_file, ai.context(cues, title=meta["title"], source_language=raw["language"]))
+        context = {"title": meta["title"], "source_language": raw["language"], "video_notes": read(context_file)}
         text_stage(folder, cues, "enhancement", "enhance", "enhanced", context, ai, progress)
         text_stage(folder, cues, "translation", "translate", "translated", context, ai, progress)
         text_stage(folder, cues, "validation", "validate", "validated", context, ai, progress)
