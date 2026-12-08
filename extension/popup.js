@@ -64,7 +64,7 @@ function renderExport() {
   const downloading = state?.state === 'complete' && !['complete', 'interrupted', 'error'].includes(state.delivery);
   const resume = ['failed', 'interrupted'].includes(state?.state) && state?.sameConfig !== false;
   const ready = state?.state === 'complete' && state?.sameConfig !== false;
-  exportAction.textContent = t(resume ? 'Riprendi esportazione' : ready ? 'Scarica di nuovo lo ZIP' : 'Traduci e scarica');
+  exportAction.textContent = t(resume ? 'Riprendi esportazione' : ready ? 'Scarica di nuovo lo ZIP' : 'Traduci e scarica video');
   exportAction.disabled = !videoId || exportBusy || running || downloading || connection !== 'ok' ||
     !limitLoaded || limitReadPending || Number.isNaN(inputLimit());
   const status = el('export-status');

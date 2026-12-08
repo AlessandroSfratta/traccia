@@ -245,7 +245,7 @@ def run():
                         popup.evaluate(
                             "document.querySelector('#export-action').textContent"
                         )
-                        == "Translate & Download"
+                        == "Translate and download video"
                     )
                     popup.evaluate("""(() => {
                         const lang=document.querySelector('#language'); lang.value='fr'; lang.dispatchEvent(new Event('change'));

@@ -1035,32 +1035,14 @@ export const uiMessages = {
     "普通话",
     "chinês mandarim"
   ],
-  "Video offline": [
-    "Offline video",
-    "Vídeo sin conexión",
-    "Vidéo hors connexion",
-    "Offlinevideo",
-    "オフライン動画",
-    "离线视频",
-    "Vídeo offline"
-  ],
-  "Esporta l’intero video con i sottotitoli di YouTube. Lo ZIP contiene il video doppiato, l’audio e i testi.": [
-    "Export the whole video using YouTube captions. The ZIP includes the dubbed video, audio and transcripts.",
-    "Exporta el vídeo completo con los subtítulos de YouTube. El ZIP incluye el vídeo doblado, el audio y los textos.",
-    "Exportez toute la vidéo avec les sous-titres YouTube. Le ZIP contient la vidéo doublée, l’audio et les textes.",
-    "Exportiere das gesamte Video mit YouTube-Untertiteln. Die ZIP-Datei enthält das synchronisierte Video, die Tonspur und die Texte.",
-    "YouTube の字幕を使って動画全体を処理します。ZIP には吹き替え動画、音声、原稿が入ります。",
-    "使用 YouTube 字幕导出整段视频。ZIP 包含配音视频、音频和文稿。",
-    "Exporte o vídeo completo com as legendas do YouTube. O ZIP inclui o vídeo dobrado, o áudio e os textos."
-  ],
-  "Traduci e scarica": [
-    "Translate & Download",
-    "Traducir y descargar",
-    "Traduire et télécharger",
-    "Übersetzen und herunterladen",
-    "翻訳してダウンロード",
-    "翻译并下载",
-    "Traduzir e transferir"
+  "Traduci e scarica video": [
+    "Translate and download video",
+    "Traducir y descargar el vídeo",
+    "Traduire et télécharger la vidéo",
+    "Video übersetzen und herunterladen",
+    "動画を翻訳してダウンロード",
+    "翻译并下载视频",
+    "Traduzir e transferir o vídeo"
   ],
   "Riprendi esportazione": [
     "Resume export",

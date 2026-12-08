@@ -49,7 +49,7 @@ Depending on the source, Traccia sends a public video link, subtitle text or aud
 
 ## Translate & Download
 
-Version 0.4.0 can export a captioned YouTube video for offline study. Install the export dependencies in the companion, open a watch page, choose your listening language and spending limit, then click **Translate & Download**. Keep the companion running. You can close the popup while Chrome waits for the ZIP. [Export setup](COMPANION.md#offline-video-export)
+Version 0.4.0 can export a captioned YouTube video for offline study. Install the export dependencies in the companion, open a watch page, choose your listening language and spending limit, then click **Translate and download video**. Keep the companion running. You can close the popup while Chrome waits for the ZIP. [Export setup](COMPANION.md#offline-video-export)
 
 The companion fetches one recording and its timed captions, builds a glossary across the whole transcript, edits the original, translates it and checks the translation against the source. It generates a voice clip for each segment, retries overlong takes and aligns the clips on the original timeline. Settings lets you change the OpenRouter models for editing (Gemma 4), translation (Qwen4), validation (Gemma 4) and speech (Fish Audio Drama 3). All model inference runs through OpenRouter.
 
