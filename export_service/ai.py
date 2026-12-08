@@ -42,6 +42,14 @@ DIRECTIONS = {
 }
 
 
+class IncompleteText(JobError):
+    """Retryable text generation with no complete visible answer."""
+
+
+class OutputLimit(IncompleteText):
+    """The provider explicitly reported output truncation."""
+
+
 class Line(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     id: str
@@ -330,17 +338,37 @@ class AI:
             )
         self.ledger.settle(confirmed, estimate, generation or data.get("id"))
         choices = data.get("choices") or []
-        choice = choices[0] if choices else {}
-        text = (choice.get("message") or {}).get("content")
-        if (
-            data.get("error")
-            or choice.get("finish_reason") != "stop"
-            or not isinstance(text, str)
-            or not text.strip()
-        ):
-            raise JobError(
-                "OpenRouter returned an incomplete text response. Resume to retry this batch."
-            )
+        choice = choices[0] if choices and isinstance(choices[0], dict) else {}
+        message = choice.get("message") or {}
+        reason = choice.get("finish_reason")
+        def diagnostic(error_type, explanation):
+            details = usage.get("completion_tokens_details") or {}
+            counts = {k: v for k, v in (
+                ("max_tokens", payload.get("max_tokens")),
+                ("completion_tokens", usage.get("completion_tokens")),
+                ("reasoning_tokens", details.get("reasoning_tokens") if isinstance(details, dict) else None),
+            ) if type(v) is int and v >= 0}
+            write_json(self.folder / "last-text-error.json", {
+                "model": payload["model"],
+                "finish_reason": reason if reason in ("length", "stop", "content_filter", "error", "tool_calls") else "unknown",
+                "explanation": explanation,
+                **counts,
+            })
+            return error_type(explanation)
+
+        if data.get("error") or reason == "error":
+            raise diagnostic(JobError, "The text provider reported a generation error.")
+        if reason == "content_filter" or message.get("refusal"):
+            raise diagnostic(JobError, "The text provider declined this batch.")
+        if reason == "length":
+            raise diagnostic(OutputLimit, "The text model reached its output token limit.")
+        if reason not in ("stop", None):
+            raise diagnostic(JobError, "The text provider stopped before completing the response.")
+        text = message.get("content")
+        if not isinstance(text, str) or not text.strip():
+            raise diagnostic(IncompleteText, "The text model returned no readable text.")
+        if reason is None:
+            raise diagnostic(IncompleteText, "The text provider did not confirm completion.")
         return text.strip()
 
     def chat(self, model, instruction, material, *, schema=False, max_tokens=1600):
@@ -362,15 +390,17 @@ class AI:
                     "schema": Script.model_json_schema(),
                 },
             }
-        request["max_tokens"] = min(max_tokens, rate["output_cap"])
-        tokens = len(compact(request).encode()) + 64
-        # The serialized byte count is a conservative input-token reservation for text.
-        reserve = (
-            rate["request"]
-            + rate["prompt"] * tokens
-            + rate["completion"] * request["max_tokens"]
-        )
-        return self.paid("chat/completions", request, reserve)
+        first = min(max_tokens, rate["output_cap"])
+        larger = min(rate["output_cap"], max(2048, first * 2))
+        for cap in dict.fromkeys((first, larger)):
+            request["max_tokens"] = cap
+            tokens = len(compact(request).encode()) + 64
+            reserve = rate["request"] + rate["prompt"] * tokens + rate["completion"] * cap
+            try:
+                return self.paid("chat/completions", request, reserve)
+            except IncompleteText:
+                if cap == larger:
+                    raise
 
     def context(self, cues):
         """Read every cue. Checkpoint each chapter to avoid repeating billed calls."""
@@ -443,7 +473,7 @@ class AI:
             ],
         }
         maximum = max(
-            450,
+            1024,
             min(8192, int(sum(len(c["text"]) for c in cues) * 1.4) + len(cues) * 50),
         )
         answer = self.chat(

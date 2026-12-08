@@ -241,12 +241,25 @@ def run():
                         ):
                             break
                         page.wait_for_timeout(100)
-                    assert (
-                        popup.evaluate(
-                            "document.querySelector('#export-action').textContent"
-                        )
-                        == "Translate and download video"
-                    )
+                    copy = """['#export-heading', '.export-hint', '#export-action'].map(selector => {
+                        const element = document.querySelector(selector);
+                        return element?.getClientRects().length ? element.textContent.trim() : null;
+                    })"""
+                    assert popup.evaluate(copy) == [
+                        "Translate and download video",
+                        "Export the whole video using YouTube captions. The ZIP includes the dubbed video, audio and transcripts.",
+                        "Translate & Download",
+                    ]
+                    worker.evaluate("chrome.storage.local.set({uiLanguage:'it'})")
+                    italian_copy = [
+                        "Traduci e scarica video",
+                        "Esporta l’intero video con i sottotitoli di YouTube. Lo ZIP contiene il video doppiato, l’audio e i testi.",
+                        "Traduci e scarica",
+                    ]
+                    deadline = time.monotonic() + 5
+                    while popup.evaluate(copy) != italian_copy and time.monotonic() < deadline:
+                        page.wait_for_timeout(50)
+                    assert popup.evaluate(copy) == italian_copy
                     popup.evaluate("""(() => {
                         const lang=document.querySelector('#language'); lang.value='fr'; lang.dispatchEvent(new Event('change'));
                         const limit=document.querySelector('#limit-usd'); limit.value='0.1'; limit.dispatchEvent(new Event('input'));

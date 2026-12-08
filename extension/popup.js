@@ -48,6 +48,13 @@ const exportPhases = {
 };
 
 const exportErrors = {
+  "OpenRouter returned an incomplete text response. Resume to retry this batch.": "Il modello di testo ha restituito una risposta incompleta. Riprendi l’esportazione per ritentare.",
+  "The text model reached its output token limit.": "Il modello di testo ha raggiunto il limite di token in uscita.",
+  "The text model returned no readable text.": "Il modello ha restituito una risposta senza testo leggibile.",
+  "The text provider declined this batch.": "Il provider ha rifiutato questo gruppo di battute.",
+  "The text provider reported a generation error.": "Il provider ha segnalato un errore nella generazione del testo.",
+  "The text provider stopped before completing the response.": "Il provider si è fermato prima di completare la risposta.",
+  "The text provider did not confirm completion.": "Il provider non ha confermato il completamento della risposta.",
   'Export spending limit reached. Increase the limit to resume.': 'Limite di esportazione raggiunto. Aumenta il limite per riprendere.',
   'Export service unavailable. Install requirements-export.txt in the companion export virtual environment.': 'Installa requirements-export.txt nell’ambiente Python del companion.',
   'No accessible timed transcript was found for this video. Choose a captioned recording.': 'I sottotitoli di questo video non sono disponibili. Scegli un video con sottotitoli.',
@@ -64,7 +71,7 @@ function renderExport() {
   const downloading = state?.state === 'complete' && !['complete', 'interrupted', 'error'].includes(state.delivery);
   const resume = ['failed', 'interrupted'].includes(state?.state) && state?.sameConfig !== false;
   const ready = state?.state === 'complete' && state?.sameConfig !== false;
-  exportAction.textContent = t(resume ? 'Riprendi esportazione' : ready ? 'Scarica di nuovo lo ZIP' : 'Traduci e scarica video');
+  exportAction.textContent = t(resume ? 'Riprendi esportazione' : ready ? 'Scarica di nuovo lo ZIP' : 'Traduci e scarica');
   exportAction.disabled = !videoId || exportBusy || running || downloading || connection !== 'ok' ||
     !limitLoaded || limitReadPending || Number.isNaN(inputLimit());
   const status = el('export-status');

@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import media
-from .ai import AI
+from .ai import AI, OutputLimit
 from .jobs import JobError, write_json
 
 
@@ -52,6 +52,31 @@ def batches(segments):
         yield batch
 
 
+def completed_lines(path, batch, method, context, ai):
+    if path.exists():
+        return read(path)
+    split = path.with_suffix(".split")
+    if not split.exists():
+        try:
+            lines = ai.text(method, batch, context)
+        except OutputLimit:
+            if len(batch) == 1:
+                raise
+            split.touch()
+        else:
+            if not isinstance(lines, list) or len(lines) != len(batch) or not all(
+                isinstance(line, str) and line.strip() for line in lines
+            ):
+                raise JobError("An incomplete batch was returned. Resume to retry.")
+            write_json(path, lines)
+            return lines
+    mid = len(batch) // 2
+    left = completed_lines(path.with_suffix(".left.json"), batch[:mid], method, context, ai)
+    right = completed_lines(path.with_suffix(".right.json"), batch[mid:], method, context, ai)
+    write_json(path, left + right)
+    return left + right
+
+
 def text_stage(folder, segments, phase, method, field, context, ai, progress):
     location = folder / phase
     location.mkdir(exist_ok=True)
@@ -59,18 +84,13 @@ def text_stage(folder, segments, phase, method, field, context, ai, progress):
     for batch in batches(segments):
         progress(phase, done, len(segments))
         path = location / (batch[0]["id"] + ".json")
-        if path.exists():
-            lines = read(path)
-        else:
-            lines = ai.text(method, batch, context)
+        lines = completed_lines(path, batch, method, context, ai)
         if (
             not isinstance(lines, list)
             or len(lines) != len(batch)
             or any(not isinstance(text, str) or not text.strip() for text in lines)
         ):
             raise JobError(f"An incomplete {phase} batch was returned. Resume to retry.")
-        if not path.exists():
-            write_json(path, lines)
         for seg, line in zip(batch, lines, strict=True):
             seg[field] = line.strip()
         done += len(batch)

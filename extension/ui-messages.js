@@ -1,5 +1,12 @@
 // Translations follow the UI locale order: en, es, fr, de, ja, zh, pt. Italian is the source key.
 export const uiMessages = {
+  "Il modello di testo ha restituito una risposta incompleta. Riprendi l’esportazione per ritentare.": ["The text response was incomplete. Resume the export to try again.", "La respuesta de texto está incompleta. Reanuda la exportación para volver a intentarlo.", "La réponse est incomplète. Reprenez l’exportation pour réessayer.", "Die Textantwort ist unvollständig. Setze den Export fort, um es erneut zu versuchen.", "テキスト応答が不完全です。エクスポートを再開してください。", "文本响应不完整。请恢复导出并重试。", "A resposta de texto está incompleta. Retome a exportação para tentar novamente."],
+  "Il modello di testo ha raggiunto il limite di token in uscita.": ["The text model reached its output token limit.", "El modelo alcanzó el límite de tokens de salida.", "Le modèle a atteint sa limite de tokens en sortie.", "Das Modell hat das Ausgabelimit erreicht.", "出力トークンの上限に達しました。", "模型已达到输出 token 上限。", "O modelo atingiu o limite de tokens de saída."],
+  "Il modello ha restituito una risposta senza testo leggibile.": ["The model returned no readable text.", "El modelo no devolvió texto legible.", "Le modèle n’a renvoyé aucun texte lisible.", "Das Modell hat keinen lesbaren Text geliefert.", "読み取り可能なテキストが返されませんでした。", "模型没有返回可读文本。", "O modelo não devolveu texto legível."],
+  "Il provider ha rifiutato questo gruppo di battute.": ["The provider declined this batch.", "El proveedor rechazó este lote.", "Le fournisseur a refusé ce lot.", "Der Anbieter hat diesen Abschnitt abgelehnt.", "プロバイダーがこの区間を拒否しました。", "提供方拒绝了这批文本。", "O fornecedor recusou este lote."],
+  "Il provider ha segnalato un errore nella generazione del testo.": ["The provider reported a text generation error.", "El proveedor indicó un error al generar texto.", "Le fournisseur a signalé une erreur de génération.", "Der Anbieter meldet einen Fehler bei der Texterstellung.", "テキストの生成中にエラーが発生しました。", "提供方报告了文本生成错误。", "O fornecedor indicou um erro na geração de texto."],
+  "Il provider si è fermato prima di completare la risposta.": ["The provider stopped before completing the response.", "El proveedor se detuvo antes de completar la respuesta.", "Le fournisseur s’est arrêté avant de terminer sa réponse.", "Der Anbieter hat die Antwort vorzeitig beendet.", "応答が完了する前に生成が停止しました。", "提供方在完成响应前停止了生成。", "O fornecedor parou antes de concluir a resposta."],
+  "Il provider non ha confermato il completamento della risposta.": ["The provider did not confirm completion.", "El proveedor no confirmó la finalización.", "Le fournisseur n’a pas confirmé la fin de la réponse.", "Der Anbieter hat den Abschluss nicht bestätigt.", "応答の完了を確認できませんでした。", "提供方未确认响应已完成。", "O fornecedor não confirmou a conclusão da resposta."],
   "Traccia · Doppiaggio": [
     "Traccia · Dubbing",
     "Traccia · Doblaje",
@@ -1043,6 +1050,24 @@ export const uiMessages = {
     "動画を翻訳してダウンロード",
     "翻译并下载视频",
     "Traduzir e transferir o vídeo"
+  ],
+  "Esporta l’intero video con i sottotitoli di YouTube. Lo ZIP contiene il video doppiato, l’audio e i testi.": [
+    "Export the whole video using YouTube captions. The ZIP includes the dubbed video, audio and transcripts.",
+    "Exporta el vídeo completo con los subtítulos de YouTube. El ZIP incluye el vídeo doblado, el audio y los textos.",
+    "Exportez toute la vidéo avec les sous-titres YouTube. Le ZIP contient la vidéo doublée, l’audio et les textes.",
+    "Exportiere das gesamte Video mit YouTube-Untertiteln. Die ZIP-Datei enthält das synchronisierte Video, die Tonspur und die Texte.",
+    "YouTube の字幕を使って動画全体を処理します。ZIP には吹き替え動画、音声、原稿が入ります。",
+    "使用 YouTube 字幕导出整段视频。ZIP 包含配音视频、音频和文稿。",
+    "Exporte o vídeo completo com as legendas do YouTube. O ZIP inclui o vídeo dobrado, o áudio e os textos."
+  ],
+  "Traduci e scarica": [
+    "Translate & Download",
+    "Traducir y descargar",
+    "Traduire et télécharger",
+    "Übersetzen und herunterladen",
+    "翻訳してダウンロード",
+    "翻译并下载",
+    "Traduzir e transferir"
   ],
   "Riprendi esportazione": [
     "Resume export",

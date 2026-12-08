@@ -93,8 +93,9 @@ header nav a:hover, header nav a[aria-current="page"] { color: var(--accent); ba
 @media (prefers-reduced-motion: reduce) { button, progress::-webkit-progress-value { transition: none; } }
 
 .export-panel { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); }
+.export-panel h2 { font-size: 15px; letter-spacing: -.015em; }
 .export-panel p, .export-panel small { display: block; margin: 5px 0 0; color: var(--muted); font-size: 12px; }
-#export-action { margin-top: 0; border: 1px solid var(--field-line); background: white; color: var(--accent); }
+#export-action { margin-top: 8px; border: 1px solid var(--field-line); background: white; color: var(--accent); }
 #export-action:enabled:hover { background: var(--tint); }
 #export-action:disabled { color: var(--muted); background: var(--tint); }
 #export-status[data-kind="error"] { color: var(--warning); }

@@ -82,6 +82,34 @@ class SimulatedAI:
 
 
 class PipelineTests(unittest.TestCase):
+    def test_truncated_batch_resumes_only_the_unfinished_half(self):
+        class Translator:
+            def __init__(self):
+                self.calls = []
+                self.fail_once = True
+
+            def text(self, method, batch, context):
+                ids = tuple(c["id"] for c in batch)
+                self.calls.append(ids)
+                if len(ids) == 7:
+                    raise pipeline.OutputLimit("length")
+                if len(ids) == 4 and self.fail_once:
+                    self.fail_once = False
+                    raise JobError("provider temporarily unavailable")
+                return ["Voce " + k for k in ids]
+
+        batch = [dict(id=str(n), text="Try this.") for n in range(7)]
+        ai = Translator()
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "000001.json"
+            with self.assertRaises(JobError):
+                pipeline.completed_lines(target, batch, "translate", "Python", ai)
+            ai.calls.clear()
+            lines = pipeline.completed_lines(target, batch, "translate", "Python", ai)
+            self.assertEqual(lines, ["Voce " + str(i) for i in range(7)])
+            self.assertEqual(ai.calls, [("3", "4", "5", "6")])
+
+
     def test_caption_selection_uses_original_language_and_keeps_raw_timestamps(self):
         from types import SimpleNamespace
 

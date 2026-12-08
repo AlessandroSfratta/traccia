@@ -85,6 +85,11 @@ class FakeRouter:
             raise AssertionError(path)
         payload = json.loads(request.content)
         self.paid.append(payload)
+        if getattr(self, "finish_reasons", None):
+            return httpx.Response(200, json={
+                "usage": {"cost": 0.0001},
+                "choices": [{"finish_reason": self.finish_reasons.pop(0), "message": {"content": ""}}],
+            })
         if self.failure:
             return httpx.Response(
                 self.failure, json={"error": {"message": "sensitive raw data"}}
@@ -158,6 +163,37 @@ class ExportAI(unittest.TestCase):
 
     def ledger(self):
         return json.loads((self.folder / "billing.json").read_text())
+
+    def test_seven_cue_translation_recovers_from_token_exhaustion(self):
+        self.router.finish_reasons = ["length"]
+        cues = [dict(id=str(n), start=n, end=n+1, text="Try this.", enhanced="Try this.") for n in range(7)]
+        self.assertEqual(self.ai().text("translate", cues, "Python"), ["Verifica Python."] * 7)
+        first, retry = self.router.paid
+        self.assertLess(first["max_tokens"], retry["max_tokens"])
+        self.assertEqual(first["model"], retry["model"])
+        self.assertEqual(first["messages"], retry["messages"])
+        self.assertAlmostEqual(self.ledger()["confirmedUsd"], 0.0031)
+        diag = json.loads((self.folder / "last-text-error.json").read_text())
+        self.assertEqual(diag["finish_reason"], "length")
+        self.assertEqual(diag["max_tokens"], first["max_tokens"])
+        self.assertNotIn("messages", diag)
+
+    def test_retry_respects_remaining_budget(self):
+        self.spec.limitUsd = 0.003
+        self.router.finish_reasons = ["length"]
+        ai = self.ai()
+        ai.models[self.spec.models.translation]["prompt"] = 0.0
+        # Leave enough headroom for the first reservation, but not the larger retry.
+        with self.assertRaisesRegex(JobError, "spending limit"):
+            ai.text("translate", self.cues, "Python")
+        self.assertEqual(len(self.router.paid), 1)
+
+
+    def test_content_filter_is_not_retried(self):
+        self.router.finish_reasons = ["content_filter"]
+        with self.assertRaises(JobError):
+            self.ai().text("translate", self.cues, "Python")
+        self.assertEqual(len(self.router.paid), 1)
 
     def test_pipeline_contract_and_cost(self):
         ai = self.ai()
