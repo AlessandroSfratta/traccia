@@ -9,6 +9,7 @@ import json
 import shutil
 import threading
 import time
+import wave
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -72,6 +73,13 @@ class Companion(BaseHTTPRequestHandler):
             return
         if self.path == "/api/restore":
             self.send(200, {"restored": False})
+            return
+        if self.path == "/api/start":
+            self.server.playback_starts.append(body)
+            self.send(200, {"mode": "video"})
+            return
+        if self.path in ("/api/poll", "/api/stop", "/api/detach"):
+            self.send(200, {"phase": "preparing", "segments": []})
             return
         if self.path == "/api/export/start":
             self.server.starts.append(body)
@@ -174,6 +182,7 @@ def run():
     ):
         srv.finished = threading.Event()
         srv.starts = []
+        srv.playback_starts = []
         srv.download_count = 0
         thread = threading.Thread(target=srv.serve_forever, daemon=True)
         thread.start()
@@ -219,14 +228,18 @@ def run():
                     page.wait_for_function(
                         "document.querySelector('#model-translation')?.value === 'fixture/translation'"
                     )
-                    page.route(
-                        "https://www.youtube.com/**",
-                        lambda route: route.fulfill(
-                            body="<html><title>Fixture</title></html>",
-                            content_type="text/html",
-                        ),
-                    )
-                    page.goto("https://www.youtube.com/watch?v=" + VIDEO_ID)
+                    audio = io.BytesIO()
+                    with wave.open(audio, "wb") as wav:
+                        wav.setparams((1, 2, 8000, 0, "NONE", "NONE"))
+                        wav.writeframes(bytes(32000))
+                    def youtube(route):
+                        if route.request.url.endswith("/short.wav"):
+                            route.fulfill(body=audio.getvalue(), content_type="audio/wav")
+                        else:
+                            route.fulfill(body='<title>Fixture</title><div id="movie_player"><video class="html5-main-video" preload="auto" src="/short.wav"></video></div>', content_type="text/html")
+                    page.route("https://www.youtube.com/**", youtube)
+                    page.goto("https://www.youtube.com/watch?v=first000001")
+                    page.wait_for_function("document.querySelector('video').duration === 2")
                     page.bring_to_front()
                     cdp = context.new_cdp_session(page)
                     cdp.send(
@@ -260,6 +273,29 @@ def run():
                     while popup.evaluate(copy) != italian_copy and time.monotonic() < deadline:
                         page.wait_for_timeout(50)
                     assert popup.evaluate(copy) == italian_copy
+                    # YouTube uses the same document when advancing through a playlist.
+                    page.evaluate("""id => {history.pushState({}, "", "/watch?v="+id+"&list=course");
+                        document.dispatchEvent(new Event("yt-navigate-finish"));}""", VIDEO_ID)
+                    deadline = time.monotonic() + 8
+                    while time.monotonic() < deadline:
+                        if popup.evaluate("!document.querySelector('#action').disabled"):
+                            break
+                        page.wait_for_timeout(100)
+                    popup.evaluate("document.querySelector('#action').click()")
+                    deadline = time.monotonic() + 6
+                    while not srv.playback_starts and time.monotonic() < deadline:
+                        page.wait_for_timeout(100)
+                    assert [s["videoId"] for s in srv.playback_starts] == [VIDEO_ID], popup.evaluate("document.querySelector('#notice').textContent")
+                    rejected = worker.evaluate("""async () => {
+                        const [tab] = await chrome.tabs.query({url: 'https://www.youtube.com/watch*'});
+                        const [frame] = await chrome.scripting.executeScript({target: {tabId:tab.id},
+                            func: () => chrome.runtime.sendMessage({type:'api',op:'start',videoId:'first000001',
+                                sessionId:crypto.randomUUID(),duration:2,limitUsd:0})});
+                        return frame.result;
+                    }""")
+                    assert rejected["ok"] is False and "Il video è cambiato" in rejected["error"]
+                    assert len(srv.playback_starts) == 1
+                    popup.evaluate("document.querySelector('#action').click()")
                     popup.evaluate("""(() => {
                         const lang=document.querySelector('#language'); lang.value='fr'; lang.dispatchEvent(new Event('change'));
                         const limit=document.querySelector('#limit-usd'); limit.value='0.1'; limit.dispatchEvent(new Event('input'));

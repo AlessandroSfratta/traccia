@@ -115,9 +115,18 @@ function arrived({ tabId, frameId, documentId, url }, sameDocument) {
       });
   }).catch(() => {});
 }
+// A YouTube content script can keep its original sender.url across pushState.
+// Resolve the active main frame and keep document ownership when checking its current video.
+async function currentPlayerVideo(sender) {
+  const frame = await chrome.webNavigation.getFrame({ tabId: sender.tab.id, frameId: 0 });
+  if (!frame || !sender.documentId || frame.documentId !== sender.documentId)
+    throw new Error('Il video è cambiato. Riapri il pannello.');
+  const id = idFromUrl(frame.url);
+  if (!id || !/^[\w-]{11}$/.test(id)) throw new Error('Apri un video di YouTube.');
+  return id;
+}
 async function playerApi(msg, sender) {
-  const tabId = sender.tab?.id,
-    videoId = idFromUrl(sender.url);
+  const tabId = sender.tab?.id;
   if (!Number.isInteger(tabId) || sender.frameId !== 0) throw new Error('Apri un video di YouTube.');
   const { op, sessionId } = msg;
   if (op === 'stop' || op === 'detach')
@@ -126,9 +135,9 @@ async function playerApi(msg, sender) {
       if (s?.sessionId === sessionId) return retire(tabId, s, op === 'detach', msg.position);
       return {};
     });
-  if (!videoId) throw new Error('Apri un video di YouTube.');
   if (op === 'captions') {
-    if (msg.videoId !== videoId || !sender.documentId) throw new Error('Il video è cambiato. Riapri il pannello.');
+    const videoId = await currentPlayerVideo(sender);
+    if (msg.videoId !== videoId) throw new Error('Il video è cambiato. Riapri il pannello.');
     const target = { tabId, documentIds: [sender.documentId] };
     for (const [world, func] of [['MAIN', readYouTubeCaptions], ['ISOLATED', readYouTubeTranscript]]) {
       const [injection] = await chrome.scripting.executeScript({ target, world, func, args: [videoId] });
@@ -140,6 +149,7 @@ async function playerApi(msg, sender) {
   }
   if (op === 'restore' || op === 'start')
     return ordered(async () => {
+      const videoId = await currentPlayerVideo(sender);
       if (msg.videoId !== videoId) throw new Error('Il video è cambiato. Riapri il pannello.');
       const old = await lookup(tabId);
       if (op === 'restore' && old && old.videoId === videoId && old.documentId === sender.documentId) {
@@ -148,6 +158,7 @@ async function playerApi(msg, sender) {
         return { ...old, restored: true };
       }
       if (old) await retire(tabId, old, op === 'restore');
+      if (await currentPlayerVideo(sender) !== videoId) throw new Error('Il video è cambiato. Riapri il pannello.');
       const result =
         op === 'restore'
           ? await api(op, { sessionId, videoId })
@@ -178,6 +189,7 @@ async function playerApi(msg, sender) {
       }
       return result;
     });
+  const videoId = await currentPlayerVideo(sender);
   const s = await lookup(tabId);
   if (
     s?.sessionId !== sessionId ||
@@ -264,7 +276,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         active &&
         active.sessionId === message.sessionId &&
         (sender.url === chrome.runtime.getURL('popup.html') ||
-          (sender.frameId === 0 && active.videoId === idFromUrl(sender.url)))
+          (sender.frameId === 0 && sender.tab?.id === tabId && active.documentId === sender.documentId))
       )
         await chrome.storage.session.remove(storageKey(tabId));
       return result;

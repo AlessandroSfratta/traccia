@@ -32,6 +32,7 @@ let busy = false;
 let readingStatus = false;
 let checkingHealth = false;
 let viewVersion = 0;
+let tabQueryVersion = 0;
 let preferenceVersion = 0;
 let offeredSession = '';
 
@@ -505,6 +506,10 @@ async function refreshPlayer(repair = false) {
       player = response;
       offerRecovery(response);
       playerError = '';
+    } else if (version === viewVersion && response && response.videoId !== videoId) {
+      // The player can observe a history change before tabs.onUpdated reaches the popup.
+      player = null;
+      await selectTab();
     }
   } catch {
     if (version === viewVersion) {
@@ -518,7 +523,9 @@ async function refreshPlayer(repair = false) {
 }
 
 async function selectTab() {
+  const query = ++tabQueryVersion;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (query !== tabQueryVersion) return;
   const nextId = watchId(tab?.url);
   if (tabId !== tab?.id || videoId !== nextId) {
     tabId = tab?.id ?? null;
@@ -607,7 +614,9 @@ action.addEventListener('click', async () => {
   } catch (error) {
     if (liveSessionId)
       await worker({ type: 'live:stop', tabId: target, sessionId: liveSessionId }).catch(() => {});
-    actionError = error.message || 'Operazione interrotta. Riapri il pannello e riprova.';
+    await selectTab().catch(() => {});
+    if (target === tabId && targetVideo === videoId)
+      actionError = error.message || 'Operazione interrotta. Riapri il pannello e riprova.';
   } finally {
     busy = false;
     await refreshPlayer();

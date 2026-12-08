@@ -348,3 +348,21 @@ test('il pulsante ZIP usa il video attivo, la lingua e il limite anche senza una
   assert.deepEqual(sent, {type:'export:go', tabId:tab.id, videoId, targetLanguage:'fr', limitUsd:0.1});
   assert.equal(messages.some(message => message.type === 'ui:start'),false);
 });
+
+test('a same-tab video change detected by the player refreshes the popup without starting a session', async t => {
+  const status = { videoId, active: false };
+  const { nodes, messages, tick } = await popup(t, status);
+  const nextId = 'next0000001';
+  const nextTab = { ...tab, url: 'https://www.youtube.com/watch?v=' + nextId + '&list=course' };
+  chrome.tabs.query = async () => [nextTab];
+  chrome.tabs.get = async () => nextTab;
+  status.videoId = nextId;
+  await tick();
+  await flush();
+  assert.equal(messages.some(m => m.type === 'ui:start'), false);
+  await tick();
+  await flush();
+  assert.equal(nodes.action.disabled, false);
+  await nodes.action.trigger('click');
+  assert.equal(messages.find(m => m.type === 'ui:start')?.videoId, nextId);
+});
