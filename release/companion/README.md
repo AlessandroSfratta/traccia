@@ -13,3 +13,5 @@ This companion connects the Traccia Chrome extension to OpenRouter. It runs on y
 The companion also reads `OPENROUTER_API_KEY` from the process environment or from `.env` next to `package.json` if you have not saved a key in Settings. `.env.example` contains the empty variable name. Keep `.env.local`, `.env` and `.traccia/` private if you share this folder. The `.traccia/usage.json` file holds daily usage totals.
 
 If the extension shows the service as offline, verify that `npm start` is still running, that the port is available, and that your copy of Traccia is up to date. The companion accepts the Chrome Web Store version of Traccia and the project's unpacked development build.
+
+For the **Translate & Download** export in version 0.4.0, complete the [Python and FFmpeg setup](COMPANION.md#offline-video-export) from this directory.

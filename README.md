@@ -13,7 +13,7 @@ You’ll need **desktop Chrome 116+**, **Node.js 22+**, and **your own OpenRoute
 1. **[Download Traccia for Chrome (.zip)](https://github.com/AlessandroSfratta/traccia/archive/refs/heads/main.zip)** and extract it to a folder you’ll keep. The ZIP includes the extension and the companion. You can also find it on GitHub under **Code → Download ZIP**.
 2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select **`traccia-main/extension`** inside the extracted folder. It contains `manifest.json`. A **Traccia** card should appear. Keep the folder in place while the extension is installed.
-4. Open a terminal in **`traccia-main`**, the folder containing `package.json`, and run the command below. No build or dependency installation is needed.
+4. Open a terminal in **`traccia-main`**, the folder containing `package.json`, and run the command below. Live playback starts without a build. Full-video export also needs the Python and FFmpeg setup below.
 
 ```sh
 npm start
@@ -47,11 +47,25 @@ OpenRouter bills your key for usage. Set a default spending limit in **Settings*
 
 Depending on the source, Traccia sends a public video link, subtitle text or audio clips to OpenRouter and its providers. Use videos you have permission to process. [Privacy policy](https://github.com/AlessandroSfratta/traccia/blob/main/PRIVACY.md)
 
+## Translate & Download
+
+Version 0.4.0 can export a captioned YouTube video for offline study. Install the export dependencies in the companion, open a watch page, choose your listening language and spending limit, then click **Translate & Download**. Keep the companion running. You can close the popup while Chrome waits for the ZIP. [Export setup](COMPANION.md#offline-video-export)
+
+The companion fetches one recording and its timed captions, builds a glossary across the whole transcript, edits the original, translates it and checks the translation against the source. It generates a voice clip for each segment, retries overlong takes and aligns the clips on the original timeline. Settings lets you change the OpenRouter models for editing (Gemma 4), translation (Qwen4), validation (Gemma 4) and speech (Fish Audio Drama 3). All model inference runs through OpenRouter.
+
+The ZIP contains a dubbed MP4, a WAV track, the original, edited and translated transcripts as TXT, timed SRT, transcript JSON and export metadata. Costs and progress appear in the popup. Resume an interrupted export on the same watch page with the same language and models. A finished job can download its ZIP again without repeating inference.
+
+The downloader selects up to **1080p**. It preserves lower source resolutions. FFmpeg copies compatible video streams into the MP4 and places the translated audio alongside them.
+
+For a future playlist view, we’re looking at how YTDLP Online lets people filter lessons by title, select a range and apply audio and subtitle settings to several videos at once. In Traccia, that could mean choosing just the lessons you need, setting one Italian voice for the group and seeing the estimated dubbing cost before starting. [Playlist interface reference](https://ytdlp.online/it/playlist-downloader)
+
 ## Contribute
 
 Got a feature idea or a lecture that’s tricky to dub? Feature proposals and bug reports are welcome in Issues. You can submit a code change through a pull request. For a playback bug, include the speech source, language and steps to reproduce it. Please leave API keys and private video content out of your report. [Open an issue](https://github.com/AlessandroSfratta/traccia/issues) · [Pull requests](https://github.com/AlessandroSfratta/traccia/pulls)
 
-Run `npm test` from the repository root to test with simulated providers and no API charges.
+Run `npm test` from the repository root for the extension and Node companion. After installing the export dependencies, run the Python suite with `.traccia/export-venv/bin/python -m unittest discover -s test -p 'test_export*.py'`. Both suites use simulated AI providers.
+
+The optional browser smoke test uses a temporary Chromium profile and a fixture companion. Install Playwright in the test environment, run `python -m playwright install chromium`, then run `python test/browser/export_smoke.py` with that interpreter.
 
 ## License
 

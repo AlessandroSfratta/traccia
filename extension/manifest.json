@@ -3,11 +3,11 @@
   "default_locale": "en",
   "name": "__MSG_appName__",
   "description": "__MSG_appDescription__",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "options_ui": {"page":"settings.html","open_in_tab":true},
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAww9FYjaJgfZwC99ba+2qPieln1Y4VuA2Gu7AE4D75MHjLwqOD6Rt4Y0HP+cDTsivJVMtD/vMlGQAWzvczp0ndKgmM5wFKKaiSc/ZhooidYGBP96SUjpz26O3vvA9B3cSVx72P7kx8a3bUr19R5UdLaWVFlnd7hyAJNw/ZEN4j+LNAdqpBdbjiXtnpIYojvutsneuZe/OpjipKetrVVWj+dxQWJBXwRoIoXt8ob1JIX7pgXDD09bk9kZZhmgEgzM5VzxwIWM6ocYldMRUbP6tTtC2fApbU/tyIfygymCP6S4jzZ017WTkwzYpqDuFY1zWM4lh5/k++gLYj9dTOICS6wIDAQAB",
-  "permissions": ["activeTab", "storage", "scripting", "tabCapture", "offscreen", "webNavigation"],
+  "permissions": ["activeTab", "storage", "scripting", "tabCapture", "offscreen", "webNavigation", "downloads", "alarms"],
   "host_permissions": ["https://www.youtube.com/*", "http://127.0.0.1/*"],
   "icons": { "16": "icons/traccia-16.png", "32": "icons/traccia-32.png", "48": "icons/traccia-48.png", "128": "icons/traccia-128.png" },
   "action": {

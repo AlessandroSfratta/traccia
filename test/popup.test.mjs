@@ -339,3 +339,12 @@ test('una preferenza di spesa illeggibile richiede una scelta esplicita', async 
   await nodes.action.trigger('click');
   assert.equal(messages.find((m) => m.type === 'ui:start').limitUsd, 0);
 });
+
+test('il pulsante ZIP usa il video attivo, la lingua e il limite anche senza una sessione di ascolto', async (t) => {
+  const { nodes, messages } = await popup(t, {videoId, active:false}, {targetLanguage:'fr', defaultLimitUsd:0.1});
+  assert.equal(nodes['export-action'].disabled,false);
+  await nodes['export-action'].trigger('click');
+  const sent = messages.find(message => message.type === 'export:go');
+  assert.deepEqual(sent, {type:'export:go', tabId:tab.id, videoId, targetLanguage:'fr', limitUsd:0.1});
+  assert.equal(messages.some(message => message.type === 'ui:start'),false);
+});

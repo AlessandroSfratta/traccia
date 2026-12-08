@@ -1,3 +1,4 @@
+import { createExportJobs } from './export-jobs.js';
 import { handleLive, stopLiveTab, detachLiveTab } from './live.js';
 import { resolveVoice } from './voices.js';
 import { readYouTubeCaptions } from './youtube-captions.js';
@@ -226,6 +227,11 @@ async function startCapture(msg, sender) {
   });
   return result;
 }
+const exportsController = createExportJobs(chrome, api);
+chrome.alarms.onAlarm.addListener(({ name }) => { void exportsController.poll(name).catch(() => {}); });
+chrome.runtime.onStartup.addListener(() => { void exportsController.restore().catch(() => {}); });
+chrome.runtime.onInstalled.addListener(() => { void exportsController.restore().catch(() => {}); });
+
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (sender.id !== chrome.runtime.id || !message?.type) return;
   let job;
@@ -235,6 +241,8 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     sender.url === chrome.runtime.getURL('report.html')
   )
     job = api(message.type === 'reports:key' ? 'reports/key' : 'reports/usage', {});
+  else if (['export:inspect', 'export:go'].includes(message.type) && sender.url === chrome.runtime.getURL('popup.html'))
+    job = exportsController.handle(message);
   else if (message.type === 'api') job = playerApi(message, sender);
   else if (message.type === 'health' && (settings || sender.url === chrome.runtime.getURL('popup.html'))) {
     connection = undefined;

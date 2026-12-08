@@ -35,6 +35,91 @@ let viewVersion = 0;
 let preferenceVersion = 0;
 let offeredSession = '';
 
+const exportAction = el('export-action');
+let exportState = null;
+let exportScope = '';
+let exportBusy = false;
+let exportReading = false;
+let exportError = '';
+const exportPhases = {
+  queued: 'In coda', ingestion: 'Acquisizione del video', transcript: 'Sottotitoli', context: 'Analisi del contesto',
+  enhancement: 'Revisione del testo', translation: 'Traduzione', validation: 'Verifica della traduzione',
+  speech: 'Sintesi vocale', synchronization: 'Sincronizzazione audio', integration: 'Montaggio del video', packaging: 'Creazione ZIP',
+};
+
+const exportErrors = {
+  'Export spending limit reached. Increase the limit to resume.': 'Limite di esportazione raggiunto. Aumenta il limite per riprendere.',
+  'Export service unavailable. Install requirements-export.txt in the companion export virtual environment.': 'Installa requirements-export.txt nell’ambiente Python del companion.',
+  'No accessible timed transcript was found for this video. Choose a captioned recording.': 'I sottotitoli di questo video non sono disponibili. Scegli un video con sottotitoli.',
+  'Install FFmpeg and ffprobe before exporting a video.': 'Installa FFmpeg e ffprobe nel companion.',
+  'Install FFmpeg and ffprobe for offline exports.': 'Installa FFmpeg e ffprobe nel companion.',
+  'YouTube did not provide the video. Check video availability and update yt-dlp.': 'Verifica che il video sia accessibile e aggiorna yt-dlp.',
+  'The companion stopped. Resume this export.': 'Il servizio locale si è fermato. Riprendi l’esportazione.',
+  'Save your OpenRouter key in Traccia settings.': 'Apri Impostazioni per inserire la chiave OpenRouter.',
+};
+
+function renderExport() {
+  const state = exportScope === videoId + ':' + language.value ? exportState : null;
+  const running = state && ['queued', 'running'].includes(state.state);
+  const downloading = state?.state === 'complete' && !['complete', 'interrupted', 'error'].includes(state.delivery);
+  const resume = ['failed', 'interrupted'].includes(state?.state) && state?.sameConfig !== false;
+  const ready = state?.state === 'complete' && state?.sameConfig !== false;
+  exportAction.textContent = t(resume ? 'Riprendi esportazione' : ready ? 'Scarica di nuovo lo ZIP' : 'Traduci e scarica');
+  exportAction.disabled = !videoId || exportBusy || running || downloading || connection !== 'ok' ||
+    !limitLoaded || limitReadPending || Number.isNaN(inputLimit());
+  const status = el('export-status');
+  const error = exportError || state?.pollError || state?.downloadError || state?.error;
+  let message = '';
+  if (error) message = statusText(exportErrors[error] || error);
+  else if (running) message = t(exportPhases[state.phase] || 'Esportazione in corso');
+  else if (state?.delivery === 'complete') message = t('ZIP scaricato.');
+  else if (state?.delivery === 'interrupted') message = t('Download non riuscito. Riprova a scaricare lo ZIP.');
+  else if (downloading) message = t('Download dello ZIP…');
+  if (running && state.total > 0) message += ' · ' + state.done + '/' + state.total;
+  status.hidden = !message;
+  status.dataset.kind = error ? 'error' : 'status';
+  if (status.textContent !== message) status.textContent = message;
+  const progress = el('export-progress');
+  progress.hidden = !running || !(state.total > 0);
+  if (!progress.hidden) {
+    progress.max = state.total;
+    progress.value = state.done;
+  }
+  const cost = el('export-cost');
+  cost.hidden = !state;
+  if (state) cost.textContent = t('Confermato da OpenRouter') + ' ' + usd(state.confirmedUsd || 0) +
+    ' · ' + t('Stimato da Traccia') + ' ' + usd(state.estimatedUsd || 0);
+}
+
+async function exportRequest(type) {
+  if (!videoId || (type === 'export:inspect' && (exportReading || exportBusy))) return;
+  const scope = videoId + ':' + language.value;
+  if (scope !== exportScope) {
+    exportState = null;
+    exportError = '';
+    exportScope = scope;
+  }
+  if (type === 'export:go') exportBusy = true;
+  else exportReading = true;
+  renderExport();
+  try {
+    const state = await worker({ type, tabId, videoId, targetLanguage: language.value, limitUsd: inputLimit() });
+    if (scope === videoId + ':' + language.value) {
+      exportState = state?.jobId ? state : null;
+      exportError = '';
+    }
+  } catch (error) {
+    if (scope === videoId + ':' + language.value) exportError = error.message;
+  } finally {
+    if (type === 'export:go') exportBusy = false;
+    else exportReading = false;
+    renderExport();
+  }
+}
+exportAction.addEventListener('click', () => {
+  if (!exportAction.disabled) return exportRequest('export:go');
+});
+
 function option(value, text) {
   const node = document.createElement('option');
   node.value = value;
@@ -300,6 +385,7 @@ function render() {
       ? 'Alla ripresa viene mantenuto il limite della sessione originale.'
       : 'Facoltativo. Traccia controlla il costo previsto prima di ogni richiesta. L’addebito finale può variare.'
   );
+  renderExport();
   renderBilling(player?.billing ?? (resuming ? resuming.billing : null), active, resuming);
   el('connection').dataset.state = connection === 'ok' ? 'ok' : connection === 'checking' ? '' : 'error';
   el('connection-label').textContent = t(
@@ -438,6 +524,7 @@ async function selectTab() {
     subtitle.value = '';
     render();
   }
+  void exportRequest('export:inspect');
   await refreshPlayer(true);
 }
 
@@ -524,6 +611,7 @@ action.addEventListener('click', async () => {
 language.addEventListener('change', () => {
   selectVoice(language.value, voice.value);
   saveVoice();
+  void exportRequest('export:inspect');
 });
 voice.addEventListener('change', saveVoice);
 limitInput.addEventListener('input', () => {
@@ -603,6 +691,7 @@ selectTab().catch(() => {
 });
 health();
 setInterval(() => refreshPlayer(), 1000);
+setInterval(() => exportRequest('export:inspect'), 2500);
 setInterval(() => {
   if (connection !== 'ok') health();
 }, 4000);

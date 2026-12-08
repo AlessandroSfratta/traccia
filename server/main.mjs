@@ -1,3 +1,4 @@
+import { exportBridge } from './export-bridge.mjs';
 import { readKeyUsage } from './key-usage.mjs';
 import { UsageHistory } from './usage-history.mjs';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +7,7 @@ import { createProvider } from './providers.mjs';
 import { localServer } from './http.mjs';
 const credentials = credentialStore(fileURLToPath(new URL('../', import.meta.url)));
 const server = localServer({
+  exports: exportBridge(fileURLToPath(new URL('../', import.meta.url)), credentials.getKey),
   provider: createProvider({ apiKey: credentials.getKey }),
   configured: () => Boolean(credentials.getKey()),
   saveKey: credentials.save,

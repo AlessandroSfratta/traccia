@@ -37,7 +37,7 @@ async function readJson(req) {
     throw httpError('Corpo della richiesta non valido.', 400);
   return body;
 }
-export function localServer({ provider, configured, saveKey, keyPreview = () => null, history, keyUsage }) {
+export function localServer({ provider, configured, saveKey, keyPreview = () => null, history, keyUsage, exports }) {
   const isConfigured = () => (typeof configured === 'function' ? configured() : Boolean(configured));
   const sessions = new DubbingSessions(
     provider,
@@ -61,6 +61,8 @@ export function localServer({ provider, configured, saveKey, keyPreview = () => 
         throw httpError('Host non consentito.', 403);
       if (req.method === 'GET' && req.url === '/health' && !req.headers.origin)
         return reply(200, { service: 'Traccia', configured: isConfigured() });
+      if (req.method === 'GET' && req.url.startsWith('/export-download/') && exports)
+        return await exports.download(req, res);
       const requestOrigin = req.headers.origin;
       if (!extensionOrigins.has(requestOrigin))
         throw httpError('Richiesta riservata all’estensione Traccia.', 403);
@@ -79,7 +81,7 @@ export function localServer({ provider, configured, saveKey, keyPreview = () => 
       if (req.headers.authorization !== `Bearer ${token}`)
         throw httpError('Riconnetti l’estensione al servizio locale.', 401);
       if (req.url === '/api/reports/key' && keyUsage) return reply(200, await keyUsage());
-      if (req.url === '/api/reports/usage' && history) return reply(200, history.report());
+      if (req.url === '/api/reports/usage' && history) return reply(200, history.report(await exports?.costs()));
       if (req.url === '/api/settings/status')
         return reply(200, { configured: isConfigured(), keyPreview: keyPreview() });
       if (req.url === '/api/settings/key' && saveKey) {
@@ -87,6 +89,8 @@ export function localServer({ provider, configured, saveKey, keyPreview = () => 
         saveKey(body.apiKey);
         return reply(200, { configured: isConfigured(), keyPreview: keyPreview() });
       }
+      if (req.url.startsWith('/api/export/') && exports)
+        return reply(200, await exports.operation(req.url.slice('/api/export/'.length), await readJson(req), server.address().port));
       const op = req.url?.slice('/api/'.length);
       if (!req.url?.startsWith('/api/') || !operations.has(op))
         throw httpError('Operazione sconosciuta.', 404);
@@ -100,6 +104,7 @@ export function localServer({ provider, configured, saveKey, keyPreview = () => 
       const data = await sessions.handle(op, body, controller.signal);
       reply(200, data);
     } catch (error) {
+      if (res.headersSent || res.destroyed) return;
       const code =
         Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? error.status : 500;
       reply(code, { error: code === 500 ? 'Errore nel servizio locale.' : error.message });
@@ -107,6 +112,7 @@ export function localServer({ provider, configured, saveKey, keyPreview = () => 
   });
   server.on('close', () => {
     clearInterval(timer);
+    exports?.close();
     for (const id of sessions.items.keys()) sessions.stop(id);
   });
   return server;

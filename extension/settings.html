@@ -52,6 +52,25 @@
         </form>
       </section>
 
+      <section class="settings-row" aria-labelledby="export-models-title">
+        <div class="section-intro">
+          <h2 id="export-models-title" data-i18n>Modelli di esportazione</h2>
+          <p data-i18n>Questi modelli si applicano ai nuovi video esportati in ZIP.</p>
+        </div>
+        <form id="export-preferences" class="section-controls export-fields">
+          <label for="model-enhancement" data-i18n>Revisione del testo</label>
+          <input id="model-enhancement" type="text" required maxlength="160" spellcheck="false" autocomplete="off">
+          <label for="model-translation" data-i18n>Traduzione</label>
+          <input id="model-translation" type="text" required maxlength="160" spellcheck="false" autocomplete="off">
+          <label for="model-validation" data-i18n>Verifica della traduzione</label>
+          <input id="model-validation" type="text" required maxlength="160" spellcheck="false" autocomplete="off">
+          <label for="model-tts" data-i18n>Modello vocale OpenRouter</label>
+          <input id="model-tts" type="text" required maxlength="160" spellcheck="false" autocomplete="off">
+          <button type="submit" id="save-export" disabled data-i18n>Salva modelli</button>
+          <p id="export-feedback" class="feedback" role="status" hidden></p>
+        </form>
+      </section>
+
       <section class="settings-row" aria-labelledby="provider-title">
         <div class="section-intro">
           <h2 id="provider-title">OpenRouter</h2>

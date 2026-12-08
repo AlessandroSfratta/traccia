@@ -281,3 +281,22 @@ test('l’errore di salvataggio della lingua è accanto al selettore e conserva 
   assert.equal(nodes['default-limit'].value, '2,50');
   assert.equal(nodes['save-limit'].disabled, false);
 });
+
+test('le preferenze ZIP salvano i quattro modelli OpenRouter separatamente dalla chiave',async (t) => {
+  const saved = {};
+  const {nodes, sent} = await settings(t, () => ({ok:true,data:{configured:true,keyPreview:null}}), saved);
+  assert.equal(nodes['model-enhancement'].value,'google/gemma-4-26b-a4b-it');
+  assert.equal(nodes['model-tts'].value,'fish-audio/drama-3');
+  nodes['model-translation'].value='qwen/example';
+  nodes['export-preferences'].listeners.input();
+  await nodes['export-preferences'].listeners.submit({preventDefault(){}});
+  assert.deepEqual(saved.exportPreferences,{
+    ttsBackend:'openrouter',
+    models:{enhancement:'google/gemma-4-26b-a4b-it',translation:'qwen/example',validation:'google/gemma-4-26b-a4b-it',tts:'fish-audio/drama-3'},
+  });
+  assert.deepEqual(sent,[{type:'settings:status'}]);
+  nodes['model-translation'].value='bad';
+  await nodes['export-preferences'].listeners.submit({preventDefault(){}});
+  assert.match(nodes['export-feedback'].textContent,/autore\/modello/);
+  assert.equal(saved.exportPreferences.models.translation,'qwen/example');
+});

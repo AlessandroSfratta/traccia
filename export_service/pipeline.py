@@ -1,0 +1,223 @@
+"""Resumable export stages. Only completed artifacts are committed to checkpoints."""
+
+import json
+import os
+import shutil
+import zipfile
+from contextlib import closing
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import media
+from .ai import AI
+from .jobs import JobError, write_json
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def segments_for(cues, duration):
+    # Simultaneous lines share one spoken slot. Keep unmodified source timings in the exported JSON.
+    result = []
+    for cue in cues:
+        start = cue["start"]
+        end = min(cue["end"], duration)
+        if round(start * media.RATE) >= round(end * media.RATE):
+            continue
+        if result and round(start * media.RATE) == round(result[-1]["start"] * media.RATE):
+            prev = result[-1]
+            prev["end"] = max(prev["end"], end)
+            if prev["text"] != cue["text"]:
+                prev["text"] += " " + cue["text"]
+        else:
+            result.append(dict(id=f"{len(result) + 1:06d}", start=start, end=end, text=cue["text"]))
+    if not result:
+        raise JobError("No spoken segments fit inside the video timeline.")
+    return result
+
+
+def batches(segments):
+    batch = []
+    size = 0
+    for cue in segments:
+        length = max(len(cue.get(k, "")) for k in ("text", "enhanced", "translated"))
+        if batch and (len(batch) == 12 or size + length > 5500):
+            yield batch
+            batch = []
+            size = 0
+        batch.append(cue)
+        size += length
+    if batch:
+        yield batch
+
+
+def text_stage(folder, segments, phase, method, field, context, ai, progress):
+    location = folder / phase
+    location.mkdir(exist_ok=True)
+    done = 0
+    for batch in batches(segments):
+        progress(phase, done, len(segments))
+        path = location / (batch[0]["id"] + ".json")
+        if path.exists():
+            lines = read(path)
+        else:
+            lines = ai.text(method, batch, context)
+        if (
+            not isinstance(lines, list)
+            or len(lines) != len(batch)
+            or any(not isinstance(text, str) or not text.strip() for text in lines)
+        ):
+            raise JobError(f"An incomplete {phase} batch was returned. Resume to retry.")
+        if not path.exists():
+            write_json(path, lines)
+        for seg, line in zip(batch, lines, strict=True):
+            seg[field] = line.strip()
+        done += len(batch)
+    progress(phase, done, done)
+
+
+def voice_clip(folder, cue, seconds, ai):
+    target = folder / (cue["id"] + ".wav")
+    if media.pcm_info(target) is not None:
+        return
+    initial = folder / (cue["id"] + ".first.wav")
+    if media.pcm_info(initial) is None:
+        ai.speech(cue["validated"], initial, seconds=seconds)
+    frames = media.pcm_info(initial)
+    if frames is None:
+        initial.unlink(missing_ok=True)
+        raise JobError("The synthesizer did not return a readable 24 kHz mono voice segment.")
+    actual = frames / media.RATE
+    # Short speech can end naturally before the next cue. Long speech gets one regenerated take.
+    if actual > seconds * 1.15 + 0.12:
+        alternative = folder / (cue["id"] + ".retry.wav")
+        if media.pcm_info(alternative) is None:
+            ai.speech(cue["validated"], alternative, seconds=seconds, retry=actual / seconds)
+        retry_frames = media.pcm_info(alternative)
+        if retry_frames is None:
+            alternative.unlink(missing_ok=True)
+            raise JobError("The regenerated voice segment could not be decoded.")
+        if retry_frames < frames:
+            os.replace(alternative, target)
+            initial.unlink(missing_ok=True)
+            return
+        alternative.unlink(missing_ok=True)
+    os.replace(initial, target)
+
+
+def srt_stamp(seconds):
+    millis = round(seconds * 1000)
+    seconds, ms = divmod(millis, 1000)
+    minutes, s = divmod(seconds, 60)
+    h, m = divmod(minutes, 60)
+    return f"{h:02}:{m:02}:{s:02},{ms:03}"
+
+
+def package(folder, meta, spec, raw, cues, audio, video):
+    lang = spec.targetLanguage
+    files = [video, audio]
+    for name, field, rows in (
+        ("original", "text", raw["cues"]),
+        ("enhanced", "enhanced", cues),
+        ("translated", "validated", cues),
+    ):
+        path = folder / f"transcript_{name}.txt"
+        path.write_text("\n".join(c[field] for c in rows) + "\n", encoding="utf-8")
+        files.append(path)
+    subtitles = folder / f"subtitles_{lang}.srt"
+    subtitles.write_text(
+        "\n\n".join(
+            f"{i}\n{srt_stamp(c['start'])} --> {srt_stamp(c['end'])}\n{c['validated']}"
+            for i, c in enumerate(cues, 1)
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    transcript = folder / f"transcript_{lang}.json"
+    write_json(
+        transcript,
+        {
+            "sourceLanguage": raw["language"],
+            "targetLanguage": lang,
+            "originalCues": raw["cues"],
+            "segments": cues,
+        },
+    )
+    ledger = folder / "billing.json"
+    balance = read(ledger) if ledger.exists() else {}
+    billing = {field: balance.get(field, 0) for field in ("confirmedUsd", "estimatedUsd", "reservedUsd")}
+    metadata = folder / "metadata.json"
+    write_json(
+        metadata,
+        {
+            **meta,
+            "exportedAt": datetime.now(timezone.utc).isoformat(),
+            "url": "https://www.youtube.com/watch?v=" + spec.videoId,
+            "sourceLanguage": raw["language"],
+            "transcriptSource": raw["method"],
+            "targetLanguage": lang,
+            "models": spec.models.model_dump(),
+            "ttsBackend": spec.ttsBackend,
+            "lipSync": False,
+            "voiceCloning": False,
+            "billing": billing,
+            "segments": len(cues),
+        },
+    )
+    files.extend([subtitles, transcript, metadata])
+    temp = folder / "export.partial.zip"
+    with zipfile.ZipFile(temp, "w", allowZip64=True) as archive:
+        for path in files:
+            archive.write(
+                path,
+                path.name,
+                compress_type=(
+                    zipfile.ZIP_STORED if path.suffix in {".mp4", ".wav"} else zipfile.ZIP_DEFLATED
+                ),
+            )
+    with zipfile.ZipFile(temp) as archive:
+        if archive.testzip() is not None:
+            raise JobError("The export archive failed its integrity check.")
+    os.replace(temp, folder / "export.zip")
+
+
+def run_export(folder, spec, key, progress):
+    folder = Path(folder)
+    if (folder / "export.zip").exists():
+        return
+    for executable in ("ffmpeg", "ffprobe"):
+        if not shutil.which(executable):
+            raise JobError("Install FFmpeg and ffprobe before exporting a video.")
+    progress("ingestion")
+    source, meta = media.ingest_video(folder, spec.videoId)
+    duration = meta["duration"]
+    progress("transcript")
+    raw_file = folder / "captions.json"
+    if not raw_file.exists():
+        rows, lang, method = media.ingest_captions(spec.videoId, meta.get("language", ""), duration)
+        write_json(raw_file, {"cues": rows, "language": lang, "method": method})
+    raw = read(raw_file)
+    cues = segments_for(raw["cues"], duration)
+    with closing(AI(folder, spec, key)) as ai:
+        progress("context")
+        context_file = folder / "context.json"
+        if not context_file.exists():
+            write_json(context_file, ai.context(cues))
+        context = read(context_file)
+        text_stage(folder, cues, "enhancement", "enhance", "enhanced", context, ai, progress)
+        text_stage(folder, cues, "translation", "translate", "translated", context, ai, progress)
+        text_stage(folder, cues, "validation", "validate", "validated", context, ai, progress)
+        clips = folder / "clips"
+        clips.mkdir(exist_ok=True)
+        for i, cue in enumerate(cues):
+            progress("speech", i, len(cues))
+            seconds = media.slot_end(cues, i, duration) - cue["start"]
+            voice_clip(clips, cue, seconds, ai)
+        progress("speech", len(cues), len(cues))
+    progress("synchronization")
+    audio = media.sync_audio(folder, cues, duration)
+    progress("integration")
+    video = media.mux(folder, source, audio, spec.targetLanguage, duration)
+    progress("packaging")
+    package(folder, meta, spec, raw, cues, audio, video)

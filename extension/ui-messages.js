@@ -1034,5 +1034,311 @@ export const uiMessages = {
     "中国語（標準語）",
     "普通话",
     "chinês mandarim"
-  ]
+  ],
+  "Video offline": [
+    "Offline video",
+    "Vídeo sin conexión",
+    "Vidéo hors connexion",
+    "Offlinevideo",
+    "オフライン動画",
+    "离线视频",
+    "Vídeo offline"
+  ],
+  "Esporta l’intero video con i sottotitoli di YouTube. Lo ZIP contiene il video doppiato, l’audio e i testi.": [
+    "Export the whole video using YouTube captions. The ZIP includes the dubbed video, audio and transcripts.",
+    "Exporta el vídeo completo con los subtítulos de YouTube. El ZIP incluye el vídeo doblado, el audio y los textos.",
+    "Exportez toute la vidéo avec les sous-titres YouTube. Le ZIP contient la vidéo doublée, l’audio et les textes.",
+    "Exportiere das gesamte Video mit YouTube-Untertiteln. Die ZIP-Datei enthält das synchronisierte Video, die Tonspur und die Texte.",
+    "YouTube の字幕を使って動画全体を処理します。ZIP には吹き替え動画、音声、原稿が入ります。",
+    "使用 YouTube 字幕导出整段视频。ZIP 包含配音视频、音频和文稿。",
+    "Exporte o vídeo completo com as legendas do YouTube. O ZIP inclui o vídeo dobrado, o áudio e os textos."
+  ],
+  "Traduci e scarica": [
+    "Translate & Download",
+    "Traducir y descargar",
+    "Traduire et télécharger",
+    "Übersetzen und herunterladen",
+    "翻訳してダウンロード",
+    "翻译并下载",
+    "Traduzir e transferir"
+  ],
+  "Riprendi esportazione": [
+    "Resume export",
+    "Reanudar exportación",
+    "Reprendre l’exportation",
+    "Export fortsetzen",
+    "書き出しを再開",
+    "恢复导出",
+    "Retomar exportação"
+  ],
+  "Scarica di nuovo lo ZIP": [
+    "Download ZIP again",
+    "Volver a descargar el ZIP",
+    "Télécharger à nouveau le ZIP",
+    "ZIP erneut herunterladen",
+    "ZIP を再ダウンロード",
+    "重新下载 ZIP",
+    "Transferir o ZIP novamente"
+  ],
+  "ZIP scaricato.": [
+    "ZIP downloaded.",
+    "ZIP descargado.",
+    "ZIP téléchargé.",
+    "ZIP heruntergeladen.",
+    "ZIP をダウンロードしました。",
+    "ZIP 已下载。",
+    "ZIP transferido."
+  ],
+  "Download dello ZIP…": [
+    "Downloading ZIP…",
+    "Descargando ZIP…",
+    "Téléchargement du ZIP…",
+    "ZIP wird heruntergeladen…",
+    "ZIP をダウンロード中…",
+    "正在下载 ZIP…",
+    "A transferir o ZIP…"
+  ],
+  "Download non riuscito. Riprova a scaricare lo ZIP.": [
+    "Download failed. Try downloading the ZIP again.",
+    "No se pudo descargar. Vuelve a descargar el ZIP.",
+    "Échec du téléchargement. Réessayez de télécharger le ZIP.",
+    "Download fehlgeschlagen. Lade die ZIP-Datei erneut herunter.",
+    "ダウンロードに失敗しました。ZIP を再ダウンロードしてください。",
+    "下载失败。请重新下载 ZIP。",
+    "A transferência falhou. Tente transferir o ZIP novamente."
+  ],
+  "Modelli di esportazione": [
+    "Export models",
+    "Modelos de exportación",
+    "Modèles d’exportation",
+    "Modelle für den Export",
+    "書き出しモデル",
+    "导出模型",
+    "Modelos de exportação"
+  ],
+  "Questi modelli si applicano ai nuovi video esportati in ZIP.": [
+    "These models apply to new video ZIP exports.",
+    "Estos modelos se aplican a las nuevas exportaciones de vídeo en ZIP.",
+    "Ces modèles s’appliquent aux nouvelles exportations vidéo en ZIP.",
+    "Diese Modelle gelten für neue Videoexporte als ZIP.",
+    "新しく ZIP に書き出す動画に適用されます。",
+    "这些模型用于新的视频 ZIP 导出任务。",
+    "Estes modelos aplicam-se às novas exportações de vídeo em ZIP."
+  ],
+  "Revisione del testo": [
+    "Transcript editing",
+    "Revisión del texto",
+    "Révision du texte",
+    "Textüberarbeitung",
+    "文字起こしの校正",
+    "文稿润色",
+    "Revisão do texto"
+  ],
+  "Traduzione": [
+    "Translation",
+    "Traducción",
+    "Traduction",
+    "Übersetzung",
+    "翻訳",
+    "翻译",
+    "Tradução"
+  ],
+  "Verifica della traduzione": [
+    "Translation review",
+    "Verificación de la traducción",
+    "Vérification de la traduction",
+    "Übersetzungsprüfung",
+    "翻訳の検証",
+    "译文审核",
+    "Verificação da tradução"
+  ],
+  "Modello vocale OpenRouter": [
+    "OpenRouter speech model",
+    "Modelo de voz de OpenRouter",
+    "Modèle vocal OpenRouter",
+    "OpenRouter-Sprachsynthesemodell",
+    "OpenRouter 音声モデル",
+    "OpenRouter 语音模型",
+    "Modelo de voz OpenRouter"
+  ],
+  "Salva modelli": [
+    "Save models",
+    "Guardar modelos",
+    "Enregistrer les modèles",
+    "Modelle speichern",
+    "モデルを保存",
+    "保存模型",
+    "Guardar modelos"
+  ],
+  "Modelli salvati.": [
+    "Models saved.",
+    "Modelos guardados.",
+    "Modèles enregistrés.",
+    "Modelle gespeichert.",
+    "モデルを保存しました。",
+    "模型已保存。",
+    "Modelos guardados."
+  ],
+  "Impossibile leggere i modelli salvati.": [
+    "Unable to read saved models.",
+    "No se pudieron leer los modelos guardados.",
+    "Impossible de lire les modèles enregistrés.",
+    "Gespeicherte Modelle konnten nicht gelesen werden.",
+    "保存済みモデルを読み込めません。",
+    "无法读取已保存的模型。",
+    "Não foi possível ler os modelos guardados."
+  ],
+  "Inserisci un ID modello nel formato autore/modello.": [
+    "Enter a model ID in author/model format.",
+    "Introduce un ID con el formato autor/modelo.",
+    "Saisissez un identifiant au format auteur/modèle.",
+    "Gib eine Modell-ID im Format Anbieter/Modell ein.",
+    "作成者/モデル形式の ID を入力してください。",
+    "请输入“作者/模型”格式的模型 ID。",
+    "Introduza um ID no formato autor/modelo."
+  ],
+  "Limite esportazione non valido.": [
+    "Invalid export spending limit.",
+    "Límite de gasto de exportación no válido.",
+    "Plafond de dépenses non valide.",
+    "Ungültiges Ausgabenlimit für den Export.",
+    "書き出しの費用上限が無効です。",
+    "导出费用上限无效。",
+    "Limite de despesa da exportação inválido."
+  ],
+  "In coda": [
+    "Queued",
+    "En cola",
+    "En attente",
+    "In Warteschlange",
+    "待機中",
+    "排队中",
+    "Em fila"
+  ],
+  "Acquisizione del video": [
+    "Downloading video",
+    "Obteniendo el vídeo",
+    "Récupération de la vidéo",
+    "Video wird geladen",
+    "動画を取得中",
+    "正在获取视频",
+    "A obter o vídeo"
+  ],
+  "Sottotitoli": [
+    "Captions",
+    "Subtítulos",
+    "Sous-titres",
+    "Untertitel",
+    "字幕",
+    "字幕",
+    "Legendas"
+  ],
+  "Analisi del contesto": [
+    "Context analysis",
+    "Análisis del contexto",
+    "Analyse du contexte",
+    "Kontextanalyse",
+    "文脈解析",
+    "上下文分析",
+    "Análise do contexto"
+  ],
+  "Sincronizzazione audio": [
+    "Synchronizing audio",
+    "Sincronización del audio",
+    "Synchronisation audio",
+    "Tonspur wird synchronisiert",
+    "音声の同期",
+    "同步音频",
+    "Sincronização do áudio"
+  ],
+  "Montaggio del video": [
+    "Combining video and audio",
+    "Montaje del vídeo",
+    "Assemblage de la vidéo",
+    "Video und Ton zusammenfügen",
+    "動画と音声の結合",
+    "合并视频与音频",
+    "Montagem do vídeo"
+  ],
+  "Creazione ZIP": [
+    "Creating ZIP",
+    "Creando ZIP",
+    "Création du ZIP",
+    "ZIP wird erstellt",
+    "ZIP を作成中",
+    "正在创建 ZIP",
+    "A criar o ZIP"
+  ],
+  "Esportazione in corso": [
+    "Export in progress",
+    "Exportación en curso",
+    "Exportation en cours",
+    "Export läuft",
+    "書き出し中",
+    "正在导出",
+    "Exportação em curso"
+  ],
+  "Archivio non disponibile.": [
+    "Archive unavailable.",
+    "Archivo no disponible.",
+    "Archive indisponible.",
+    "Archiv nicht verfügbar.",
+    "アーカイブを利用できません。",
+    "压缩包不可用。",
+    "Arquivo indisponível."
+  ],
+  "Limite di esportazione raggiunto. Aumenta il limite per riprendere.": [
+    "Export spending limit reached. Increase the limit to resume.",
+    "Se alcanzó el límite de gasto. Auméntalo para reanudar.",
+    "Plafond de dépenses atteint. Augmentez-le pour reprendre.",
+    "Ausgabenlimit erreicht. Erhöhe das Limit, um fortzufahren.",
+    "費用の上限に達しました。上限を上げて再開してください。",
+    "已达到导出费用上限。请提高上限后继续。",
+    "Limite de despesa atingido. Aumente-o para retomar."
+  ],
+  "Installa requirements-export.txt nell’ambiente Python del companion.": [
+    "Install requirements-export.txt in the companion’s Python environment.",
+    "Instala requirements-export.txt en el entorno Python del servicio local.",
+    "Installez requirements-export.txt dans l’environnement Python du service local.",
+    "Installiere requirements-export.txt in der Python-Umgebung des lokalen Dienstes.",
+    "コンパニオンの Python 環境に requirements-export.txt をインストールしてください。",
+    "请在本地服务的 Python 环境中安装 requirements-export.txt。",
+    "Instale requirements-export.txt no ambiente Python do serviço local."
+  ],
+  "I sottotitoli di questo video non sono disponibili. Scegli un video con sottotitoli.": [
+    "Captions are unavailable for this video. Choose a captioned video.",
+    "Los subtítulos no están disponibles. Elige un vídeo subtitulado.",
+    "Les sous-titres ne sont pas disponibles. Choisissez une vidéo sous-titrée.",
+    "Untertitel sind nicht verfügbar. Wähle ein Video mit Untertiteln.",
+    "この動画の字幕を利用できません。字幕付きの動画を選んでください。",
+    "无法获取此视频的字幕。请选择带字幕的视频。",
+    "As legendas não estão disponíveis. Escolha um vídeo com legendas."
+  ],
+  "Installa FFmpeg e ffprobe nel companion.": [
+    "Install FFmpeg and ffprobe for the companion.",
+    "Instala FFmpeg y ffprobe para el servicio local.",
+    "Installez FFmpeg et ffprobe pour le service local.",
+    "Installiere FFmpeg und ffprobe für den lokalen Dienst.",
+    "コンパニオン用の FFmpeg と ffprobe をインストールしてください。",
+    "请为本地服务安装 FFmpeg 和 ffprobe。",
+    "Instale o FFmpeg e o ffprobe para o serviço local."
+  ],
+  "Verifica che il video sia accessibile e aggiorna yt-dlp.": [
+    "Check that the video is accessible and update yt-dlp.",
+    "Comprueba que el vídeo esté disponible y actualiza yt-dlp.",
+    "Vérifiez que la vidéo est accessible et mettez à jour yt-dlp.",
+    "Prüfe, ob das Video verfügbar ist, und aktualisiere yt-dlp.",
+    "動画が視聴可能か確認し、yt-dlp を更新してください。",
+    "请确认视频可访问，并更新 yt-dlp。",
+    "Verifique se o vídeo está acessível e atualize o yt-dlp."
+  ],
+  "Il servizio locale si è fermato. Riprendi l’esportazione.": [
+    "The companion stopped. Resume this export.",
+    "El servicio local se detuvo. Reanuda la exportación.",
+    "Le service local s’est arrêté. Reprenez l’exportation.",
+    "Der lokale Dienst wurde beendet. Setze den Export fort.",
+    "ローカルサービスが停止しました。書き出しを再開してください。",
+    "本地服务已停止。请继续导出。",
+    "O serviço local parou. Retome a exportação."
+  ],
 };

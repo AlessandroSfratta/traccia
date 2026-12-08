@@ -1,0 +1,308 @@
+import array
+import json
+import math
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+import uuid
+import wave
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+from export_service import media, pipeline
+from export_service.jobs import JobError, Jobs, Resume, Start
+
+
+def voice(path, seconds, amplitude=6400):
+    samples = array.array(
+        "h",
+        (
+            round(amplitude * math.sin(i * 2 * math.pi * 440 / media.RATE))
+            for i in range(round(media.RATE * seconds))
+        ),
+    )
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((1, 2, media.RATE, 0, "NONE", "not compressed"))
+        wav.writeframes(samples.tobytes())
+
+
+def packets(path):
+    return subprocess.check_output(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-map",
+            "0:v:0",
+            "-c:v",
+            "copy",
+            "-f",
+            "streamhash",
+            "-hash",
+            "sha256",
+            "-",
+        ]
+    )
+
+
+class SimulatedAI:
+    def __init__(self):
+        self.stages = []
+        self.calls = []
+        self.fail_once = True
+
+    def close(self):
+        pass
+
+    def context(self, cues):
+        self.stages.append("context")
+        return "Preserve npm and Python."
+
+    def text(self, stage, cues, context):
+        assert context == "Preserve npm and Python."
+        self.stages.append(stage)
+        if stage == "enhance":
+            return [c["text"].capitalize() for c in cues]
+        if stage == "translate":
+            return ["Apri Python." if c["id"] == "000001" else "Esegui npm." for c in cues]
+        assert all("enhanced" in c and "translated" in c for c in cues)
+        return [c["translated"] for c in cues]
+
+    def speech(self, text, destination, *, seconds, retry=False):
+        self.calls.append((text, bool(retry)))
+        if text == "Esegui npm." and self.fail_once:
+            self.fail_once = False
+            raise JobError("Simulated unavailable provider.")
+        voice(destination, seconds * (1.25 if retry else 1.8) if text == "Apri Python." else 0.1)
+
+
+class PipelineTests(unittest.TestCase):
+    def test_caption_selection_uses_original_language_and_keeps_raw_timestamps(self):
+        from types import SimpleNamespace
+
+        def track(lang, auto):
+            return SimpleNamespace(
+                language_code=lang,
+                is_generated=auto,
+                fetch=lambda: [SimpleNamespace(start=0.25, duration=2, text="Git &amp; Python")],
+            )
+
+        tracks = [track("es", False), track("en", True), track("en", False)]
+        with patch.object(media, "YouTubeTranscriptApi") as api:
+            api.return_value.list.return_value = tracks
+            rows, lang, method = media.ingest_captions("abcdefghijk", "en", 3)
+        self.assertEqual((lang, method), ("en", "youtube-transcript-api"))
+        self.assertEqual(rows, [{"start": 0.25, "end": 2.25, "text": "Git & Python"}])
+        with (
+            patch.object(media, "_api_transcript", side_effect=ValueError()),
+            patch.object(media, "_published_captions", return_value=(rows, "en", "youtube-captions")),
+        ):
+            self.assertEqual(media.ingest_captions("abcdefghijk", "", 3)[2], "youtube-captions")
+
+    def test_inaccessible_captions_report_actionable_error(self):
+        with (
+            patch.object(media, "_api_transcript", side_effect=ValueError()),
+            patch.object(media, "_published_captions", return_value=([], "", "")),
+        ):
+            with self.assertRaisesRegex(JobError, "No accessible timed transcript"):
+                media.ingest_captions("abcdefghijk", "en", 5)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg is required")
+    def test_matroska_audio_tail_does_not_change_the_expected_picture_length(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "example.mkv"
+            media.ffmpeg(
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=128x72:rate=15:duration=1",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=duration=1.5",
+                "-c:v",
+                "libx264",
+                "-c:a",
+                "pcm_s16le",
+                source,
+            )
+            original = media.probe(source)
+            self.assertNotIn("duration", media.video_stream(original))
+            self.assertEqual(float(original["format"]["duration"]), 1.5)
+            dub = root / "dub.wav"
+            voice(dub, 1.5)
+            output = media.mux(root, source, dub, "it", 1.5)
+            self.assertEqual(packets(output), packets(source))
+            result = media.probe(output)
+            self.assertAlmostEqual(float(media.video_stream(result)["duration"]), 1, places=2)
+            self.assertAlmostEqual(float(result["format"]["duration"]), 1.5, places=2)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg is required")
+    def test_ingestion_uses_one_canonical_video_and_reuses_the_download(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            downloaded = root / "player.mp4"
+            media.ffmpeg(
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=128x72:duration=1",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=duration=1",
+                "-c:v",
+                "libx264",
+                "-c:a",
+                "aac",
+                downloaded,
+            )
+            seen = []
+
+            class Download:
+                def __init__(self, opts):
+                    self.opts = opts
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    pass
+
+                def extract_info(self, url, download):
+                    seen.append((url, download, self.opts))
+                    shutil.copyfile(downloaded, self.opts["outtmpl"] % {"ext": "mp4"})
+                    return {
+                        "id": "abcdefghijk",
+                        "title": "Study",
+                        "language": "en",
+                        "unwantedUserField": "private fixture",
+                        "url": "signed fixture",
+                    }
+
+            with patch.object(media.yt_dlp, "YoutubeDL", Download):
+                source, meta = media.ingest_video(root, "abcdefghijk")
+                self.assertEqual(media.ingest_video(root, "abcdefghijk"), (source, meta))
+            self.assertEqual(len(seen), 1)
+            url, download, opts = seen[0]
+            self.assertEqual(url, "https://www.youtube.com/watch?v=abcdefghijk")
+            self.assertTrue(download and opts["noplaylist"])
+            self.assertIn("height<=1080", opts["format"])
+            self.assertEqual(meta["width"], 128)
+            self.assertNotIn("fixture", json.dumps(meta))
+            self.assertEqual(source.read_bytes(), downloaded.read_bytes())
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg is required")
+    def test_job_failure_resume_and_export_content_and_timing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "example.mp4"
+            media.ffmpeg(
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=128x72:rate=25:duration=2",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=250:duration=2",
+                "-c:v",
+                "libx264",
+                "-c:a",
+                "aac",
+                source,
+            )
+            spec = Start(jobId=uuid.uuid4(), videoId="abcdefghijk")
+            ai = SimulatedAI()
+            data = [
+                dict(start=0.2, end=0.6, text="open Python"),
+                dict(start=1.5, end=1.8, text="run npm"),
+            ]
+            metadata = dict(videoId=spec.videoId, duration=2.0, title="Study", language="en")
+            folder = root / str(spec.jobId)
+            jobs = Jobs(root, pipeline.run_export)
+
+            def wait_terminal():
+                end = time.monotonic() + 15
+                while time.monotonic() < end:
+                    if spec.jobId not in jobs.active:
+                        return jobs.status(spec.jobId)
+                    time.sleep(0.02)
+                self.fail("Job failed to finish")
+
+            with (
+                patch.object(pipeline, "AI", return_value=ai),
+                patch.object(media, "ingest_video", return_value=(source, metadata)),
+                patch.object(media, "ingest_captions", return_value=(data, "en", "fixture")) as fetch,
+            ):
+                jobs.start(spec, "fixture")
+                status = wait_terminal()
+                self.assertEqual(status["error"], "Simulated unavailable provider.", status)
+                self.assertFalse((folder / "export.zip").exists())
+                self.assertTrue((folder / "clips/000001.wav").exists())
+                (folder / "billing.json").write_text(
+                    json.dumps(
+                        {
+                            "confirmedUsd": 0.001,
+                            "estimatedUsd": 0.002,
+                            "reservedUsd": 0,
+                            "pending": {"internal-fixture-id": 0.002},
+                        }
+                    )
+                )
+                jobs.start(Resume(jobId=spec.jobId), "fixture", resume=True)
+                self.assertEqual(wait_terminal()["state"], "complete")
+                self.assertEqual(fetch.call_count, 1)
+            jobs.executor.shutdown()
+            self.assertEqual(ai.stages, ["context", "enhance", "translate", "validate"])
+            self.assertEqual(
+                ai.calls,
+                [
+                    ("Apri Python.", False),
+                    ("Apri Python.", True),
+                    ("Esegui npm.", False),
+                    ("Esegui npm.", False),
+                ],
+            )
+            with zipfile.ZipFile(folder / "export.zip") as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertEqual(
+                    set(archive.namelist()),
+                    {
+                        "audio_translated.wav",
+                        "video_translated.mp4",
+                        "subtitles_it.srt",
+                        "metadata.json",
+                        "transcript_it.json",
+                        "transcript_original.txt",
+                        "transcript_enhanced.txt",
+                        "transcript_translated.txt",
+                    },
+                )
+                text = archive.read("transcript_translated.txt").decode()
+                self.assertEqual(text, "Apri Python.\nEsegui npm.\n")
+                self.assertIn("00:00:01,500 --> 00:00:01,800", archive.read("subtitles_it.srt").decode())
+                self.assertEqual(json.loads(archive.read("transcript_it.json"))["originalCues"], data)
+                manifest = json.loads(archive.read("metadata.json"))
+                self.assertFalse(manifest["lipSync"])
+                self.assertEqual(
+                    manifest["billing"], {"confirmedUsd": 0.001, "estimatedUsd": 0.002, "reservedUsd": 0}
+                )
+            self.assertEqual(packets(source), packets(folder / "video_translated.mp4"))
+            with wave.open(str(folder / "audio_translated.wav"), "rb") as wav:
+                self.assertEqual(wav.getnframes(), 2 * media.RATE)
+                for pos, silent in (
+                    (0.05, True),
+                    (0.25, False),
+                    (0.65, True),
+                    (1.52, False),
+                    (1.65, True),
+                ):
+                    wav.setpos(round(pos * media.RATE))
+                    self.assertEqual(not any(wav.readframes(300)), silent)

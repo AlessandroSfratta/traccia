@@ -1,3 +1,4 @@
+import { exportConfig, defaultExportModels } from './export-config.js';
 import { t, languages, getLocale, region, initLocale, setLocale } from './i18n.js';
 import { parseLimit, formatLimit, readDefaultLimit } from './limit.js';
 
@@ -11,7 +12,7 @@ const editKey = el('edit-key');
 const cancelKey = el('cancel-key');
 const saveKey = el('save-key');
 const retry = el('retry');
-const feedbacks = [el('language-feedback'), el('limit-feedback'), el('feedback')];
+const feedbacks = [el('language-feedback'), el('limit-feedback'), el('feedback'), el('export-feedback')];
 
 function feedback(id, text = '', error = false) {
   const node = el(id);
@@ -115,6 +116,38 @@ async function loadLimit() {
     refreshLimitButton();
   }
 }
+
+const exportForm = el('export-preferences');
+const exportSave = el('save-export');
+const stages = Object.keys(defaultExportModels);
+let editingExport = false;
+function showExportPreferences(value) {
+  const settings = exportConfig(value);
+  for (const stage of stages) el('model-' + stage).value = settings.models[stage];
+}
+showExportPreferences();
+chrome.storage.local.get('exportPreferences').then(({ exportPreferences }) => {
+  if (!editingExport) showExportPreferences(exportPreferences);
+}).catch(() => feedback('export-feedback', 'Impossibile leggere i modelli salvati.', true));
+exportForm.addEventListener('input', () => {
+  editingExport = true;
+  exportSave.disabled = false;
+  feedback('export-feedback');
+});
+exportForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  exportSave.disabled = true;
+  try {
+    const models = Object.fromEntries(stages.map(stage => [stage, el('model-' + stage).value.trim()]));
+    const preferences = exportConfig({ models });
+    await chrome.storage.local.set({ exportPreferences: preferences });
+    editingExport = false;
+    feedback('export-feedback', 'Modelli salvati.');
+  } catch (error) {
+    exportSave.disabled = false;
+    feedback('export-feedback', error.message.startsWith('Inserisci un ID') ? error.message : 'Impossibile salvare la preferenza.', true);
+  }
+});
 
 let keyState = 'checking';
 let editingKey = false;

@@ -15,7 +15,7 @@ OUTPUT = ROOT / "release" / "chrome-web-store"
 LOCALES = ("de", "en", "es", "fr", "it", "ja", "pt_PT", "zh_CN")
 FILES = sorted((
     "manifest.json", "background.js", "capture-worklet.js", "content-strings.js", "i18n.js",
-    "limit.js", "live.js", "offscreen.html", "offscreen.js", "player.js", "popup.css", "popup.html",
+    "export-config.js", "export-jobs.js", "limit.js", "live.js", "offscreen.html", "offscreen.js", "player.js", "popup.css", "popup.html",
     "popup.js", "ranges.js", "report-messages.js", "report.css", "report.html", "report.js", "settings.css",
     "settings.html", "settings.js", "status-messages.js", "timeline.js", "ui-messages.js", "voices.js",
     "youtube-captions.js", "youtube-transcript.js",
@@ -78,10 +78,14 @@ def write_zip(destination, files):
 def build_companion():
     modules = (
         "server/billing.mjs", "server/credentials.mjs", "server/http.mjs", "server/key-usage.mjs",
-        "server/main.mjs", "server/providers.mjs", "server/sessions.mjs", "server/speech-audio.mjs",
+        "server/main.mjs", "server/export-bridge.mjs", "server/providers.mjs", "server/sessions.mjs", "server/speech-audio.mjs",
         "server/subtitles.mjs", "server/usage-history.mjs", "extension/voices.js", "extension/ranges.js",
     )
     sources = {name: ROOT / name for name in modules}
+    for name in ("__init__.py", "__main__.py", "jobs.py", "ai.py", "media.py", "pipeline.py"):
+        sources["export_service/" + name] = ROOT / "export_service" / name
+    sources["requirements-export.txt"] = ROOT / "requirements-export.txt"
+    sources["COMPANION.md"] = ROOT / "COMPANION.md"
     sources["package.json"] = ROOT / "package.json"
     sources["README.md"] = ROOT / "release" / "companion" / "README.md"
     if (ROOT / "LICENSE").is_file():

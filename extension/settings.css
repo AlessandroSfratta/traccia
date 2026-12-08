@@ -99,3 +99,9 @@
 }
 .coffee:hover { background: #f3cf1f; }
 .coffee:focus-visible { outline: 2px solid #335c43; outline-offset: 3px; }
+
+.export-fields { display: grid; gap: 5px; }
+.export-fields label { margin: 8px 0 0; }
+.export-fields label:first-child { margin-top: 0; }
+.export-fields input { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.export-fields button { justify-self: start; margin-top: 9px; }

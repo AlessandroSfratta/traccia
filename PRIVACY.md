@@ -1,6 +1,6 @@
 # Traccia privacy policy
 
-Updated December 7, 2026
+Updated December 8, 2026
 
 Traccia dubs YouTube lessons into the language you choose. Its Chrome extension controls playback. A companion service on your computer sends the material needed for the dub to OpenRouter using your own API key. OpenRouter routes it to the providers serving the selected models. Traccia operates without a developer-hosted processing server, advertising, or behavioral analytics.
 
@@ -11,6 +11,12 @@ Traccia dubs YouTube lessons into the language you choose. Its Chrome extension 
 - **Tab audio.** Starting capture sends short audio chunks from the chosen YouTube tab for speech recognition. They can include voices, music and other sounds playing in that tab. Traccia requests the tab’s audio stream, not microphone or camera access.
 
 For each mode, OpenRouter processes source text, the requested listening language and related context to create a spoken script. Speech synthesis receives the translated lines and chosen voice and returns audio. The current integration uses Google Gemini for public video analysis and voice, GPT-5.4 mini for text editing and translation, and Microsoft MAI-Transcribe for tab audio.
+
+## Full-video export
+
+Starting **Translate & Download** gives the companion the video ID, target language, model preferences and spending limit. The companion contacts YouTube for the original media and captions. It sends caption text, timings, global context and translated script segments to the configured OpenRouter text and speech models. All four model stages run through OpenRouter. Media acquisition, timing, muxing and packaging run on your computer.
+
+Exports persist across browser restarts. Chrome stores the job ID, video ID, language, settings, progress, costs and download status so the service worker can resume monitoring and download the archive. The downloads permission saves your finished ZIP. Alarms check progress while the popup is closed. Source media, scripts, generated audio, the job ledger and the archive stay in the job directory under `.traccia/exports/` until you remove it. To delete an export, stop the companion, remove that job directory and delete the ZIP from Downloads. Daily cost totals also persist in `.traccia/exports/.usage/` so cleanup preserves your reports. To erase the export’s cost history as well, remove its matching JSON file there. Archive access uses a time-limited local download link.
 
 ## Browser and local service
 

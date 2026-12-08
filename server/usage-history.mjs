@@ -94,14 +94,21 @@ export class UsageHistory {
       } catch {}
     }
   }
-  report() {
+  report(exportDays = {}) {
     this.flush();
     if (this.unreadable || this.dirty) throw reportError();
     const today = this.day(this.now()),
       weekStart = monday(today);
     const weekly = new Map(),
       all = [0, 0];
-    for (const [key, amounts] of Object.entries(this.state.days)) {
+    const days = {...this.state.days};
+    for (const [day, amounts] of Object.entries(exportDays)) {
+      days[day] = [...(days[day] ?? [0, 0])];
+      add(days[day], amounts);
+    }
+    const firstExport = Object.keys(exportDays).sort()[0];
+    const exportSince = firstExport ? Math.min(this.now(), Date.parse(firstExport + 'T00:00:00')) : null;
+    for (const [key, amounts] of Object.entries(days)) {
       const week = monday(key);
       const aggregate = weekly.get(week) ?? [0, 0];
       add(aggregate, amounts);
@@ -112,9 +119,9 @@ export class UsageHistory {
     return {
       date: today,
       timeZone: this.state.timeZone,
-      trackingSince: this.state.trackingSince,
+      trackingSince: exportSince === null ? this.state.trackingSince : Math.min(this.state.trackingSince ?? exportSince, exportSince),
       weekStart,
-      today: readable(this.state.days[today] ?? empty),
+      today: readable(days[today] ?? empty),
       week: readable(weekly.get(weekStart) ?? empty),
       allTime: readable(all),
       weeks: [...weekly]

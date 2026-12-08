@@ -13,3 +13,7 @@ node_modules/
 /release/chrome-web-store/
 /release/companion/*
 !/release/companion/README.md
+
+# Python export worker caches
+__pycache__/
+*.py[cod]
